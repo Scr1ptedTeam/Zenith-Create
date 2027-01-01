@@ -116,6 +116,8 @@ fn say(host: &dyn Host, key: &str) -> String {
 /// The box with a board that the crosshair is on, if any (`ValueSettingsInputHandler`'s first hit that takes a value).
 fn board_target(host: &dyn Host) -> Option<(Target, Shown)> {
     let looked = looked_at(host)?;
+    if host.equipment(crate::compat::EquipmentSlot::MainHand)
+        .is_some_and(|s| &*s.item == crate::util::WRENCH) { return None; }
     let item = shown(host, &looked).into_iter().find(|s| s.hovered)?;
     let takes = match item.def.kind {
         Kind::Value { .. } => true,

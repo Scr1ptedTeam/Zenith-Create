@@ -546,27 +546,26 @@ fn from_crafting(host: &dyn Host, id: &str, json: &Value) -> Option<Recipe> {
     })
 }
 
-type CraftingCache = Option<(usize, usize, Arc<Vec<Recipe>>)>;
+type CraftingCache = Option<(Arc<[crate::compat::CustomRecipe]>, Arc<Vec<Recipe>>)>;
 static CRAFTING_RECIPES: Mutex<CraftingCache> = Mutex::new(None);
 
 /// The vanilla crafting recipes the mixer and the press take, found once: the game hands out the
 /// same table until a reload, so the answer is kept while it is the same table.
 fn crafting_recipes(host: &dyn Host) -> Arc<Vec<Recipe>> {
     let table = host.recipes_of_type(CRAFTING);
-    let key = (table.as_ptr() as usize, table.len());
     let mut cache = CRAFTING_RECIPES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((ptr, len, found)) = cache.as_ref()
-        && (*ptr, *len) == key
+    if let Some((previous, found)) = cache.as_ref()
+        && Arc::ptr_eq(previous, &table)
     {
         return Arc::clone(found);
     }
     let found: Arc<Vec<Recipe>> =
         Arc::new(table.iter().filter_map(|recipe| from_crafting(host, &recipe.id, &recipe.json)).collect());
-    *cache = Some((key.0, key.1, Arc::clone(&found)));
+    *cache = Some((table, Arc::clone(&found)));
     found
 }
 
-type PotionCache = Option<(usize, usize, Arc<Vec<Recipe>>)>;
+type PotionCache = Option<(Arc<[crate::compat::CustomRecipe]>, Arc<Vec<Recipe>>)>;
 static POTION_RECIPES: Mutex<PotionCache> = Mutex::new(None);
 
 /// A string or a list of strings of a recipe file, as a list.
@@ -618,10 +617,9 @@ fn read_brew(host: &dyn Host, json: &Value) -> Option<Brew> {
 /// over heat), found once while the game hands out the same brewing table.
 fn potion_recipes(host: &dyn Host) -> Arc<Vec<Recipe>> {
     let table = host.recipes_of_type(BREWING);
-    let key = (table.as_ptr() as usize, table.len());
     let mut cache = POTION_RECIPES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((ptr, len, found)) = cache.as_ref()
-        && (*ptr, *len) == key
+    if let Some((previous, found)) = cache.as_ref()
+        && Arc::ptr_eq(previous, &table)
     {
         return Arc::clone(found);
     }
@@ -645,7 +643,7 @@ fn potion_recipes(host: &dyn Host) -> Arc<Vec<Recipe>> {
             })
             .collect(),
     );
-    *cache = Some((key.0, key.1, Arc::clone(&found)));
+    *cache = Some((table, Arc::clone(&found)));
     found
 }
 

@@ -121,7 +121,7 @@ fn ghost_stack(host: &dyn Host, ghost: &Ghost) -> Option<ItemStack> {
 fn recipes_making(host: &dyn Host, item: &str) -> Vec<[Option<Ghost>; 10]> {
     let mut found = Vec::new();
     for kind in [SHAPED, SHAPELESS] {
-        for recipe in host.recipes_of_type(CRAFTING) {
+        for recipe in host.recipes_of_type(CRAFTING).iter() {
             let json = &recipe.json;
             if json.get("type").and_then(Value::as_str) != Some(kind) {
                 continue;
@@ -205,7 +205,7 @@ fn assign(host: &mut dyn Host, pos: Pos, item: &ItemStack) {
 fn result_count(host: &dyn Host, item: &str, variant: usize) -> Option<u32> {
     let mut all = Vec::new();
     for kind in [SHAPED, SHAPELESS] {
-        for recipe in host.recipes_of_type(CRAFTING) {
+        for recipe in host.recipes_of_type(CRAFTING).iter() {
             if recipe.json.get("type").and_then(Value::as_str) != Some(kind) {
                 continue;
             }

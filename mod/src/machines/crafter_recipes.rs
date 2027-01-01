@@ -119,7 +119,7 @@ pub fn apply(host: &dyn Host, grid: &Grid<ItemStack>) -> Option<ItemStack> {
             }
         }
     }
-    for recipe in host.recipes_of_type(MECHANICAL) {
+    for recipe in host.recipes_of_type(MECHANICAL).iter() {
         let mirrored = recipe.json.get("accept_mirrored").and_then(Value::as_bool).unwrap_or(false);
         let mode = if mirrored { Mode::Mirrored } else { Mode::AsWritten };
         if let Some(made) = shaped(host, &recipe.json, mode, &input) {

@@ -59,12 +59,53 @@ pub fn use_item(host: HostSide<'_>, event: &mut mod_api::UseItemEvent<'_>) -> Op
         HostSide::Server(host) => stack_old(&**host, event.stack),
         HostSide::Client(host) => stack_old(&**host, event.stack),
     }?;
+    if &*stack.item == "create:experience_nugget" {
+        if let HostSide::Server(server) = host {
+            if !use_experience_nugget(server, event) {
+                return None;
+            }
+        }
+        return Some(mod_api::InteractionResult::Success);
+    }
     let mut old = UseItemEvent { stack: &stack };
     let flow = with_side(host, |adapter| create().use_item(adapter, &mut old));
     match flow {
         Flow::Continue => None,
         _ => Some(mod_api::InteractionResult::Success),
     }
+}
+
+/// ExperienceNuggetItem.use: ordinary click spends the stack, sneak spends one.
+/// Horizon owns orb merging, velocity and denominations. Use the actual clicked
+/// hand, including the offhand, and restore it if the level rejects the award.
+fn use_experience_nugget(host: &mut dyn mod_api::ServerHost, event: &mod_api::UseItemEvent<'_>) -> bool {
+    let Some(player) = host.player(event.player) else { return false };
+    let entity = player.entity();
+    let (Some(level), Some(living), Some(eye), Some(look), Some([yaw, _])) = (
+        entity.level(host), host.living(entity), entity.eye_position(host),
+        entity.view_vector(host), entity.rotation(host),
+    ) else { return false };
+    let Some(original) = living.hand_item(host, event.hand) else { return false };
+    let Some(stack) = stack_old(host, &original) else { return false };
+    if &*stack.item != "create:experience_nugget" || stack.count == 0 { return false; }
+    let used = if player.is_secondary_use_active(host).unwrap_or(false) { 1 } else { stack.count };
+    let Some(amount) = used.checked_mul(3) else { return false };
+    let left = if used == stack.count { None } else {
+        let Some(rest) = stack_new(host, &stack.with_count(stack.count - used)) else { return false };
+        Some(rest)
+    };
+    let (sin, cos) = f64::from(yaw).to_radians().sin_cos();
+    let [x,y,z] = look;
+    let at = [eye[0] + x * 0.5 - y * sin * 0.75,
+              eye[1] + y * 0.5 + (x * sin - z * cos) * 0.75,
+              eye[2] + z * 0.5 + y * cos * 0.75];
+    if !matches!(living.set_hand_item(host, event.hand, left), Ok(true)) { return false; }
+    if !level.award_experience(host, at[0], at[1], at[2], amount) {
+        let _ = living.set_hand_item(host, event.hand, Some(original));
+        return false;
+    }
+    player.play_sound(host, "minecraft:block.amethyst_block.break", mod_api::SoundSource::Players, 0.5, 1.0);
+    true
 }
 
 /// `ItemPart::use_on`, the held item's own `useOn`: the game reaches it when the block did not take the click, and a

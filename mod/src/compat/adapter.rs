@@ -600,10 +600,10 @@ impl Host for Adapter<'_> {
 
     // --- recipes -------------------------------------------------------------------------------------------------
 
-    fn recipes_of_type(&self, kind: &str) -> &[CustomRecipe] {
+    fn recipes_of_type(&self, kind: &str) -> std::sync::Arc<[CustomRecipe]> {
         match self.base() {
             Some(host) => host_services::recipes(host, kind),
-            None => &[],
+            None => std::sync::Arc::from([]),
         }
     }
     fn recipe_ingredient(&self, json: &serde_json::Value) -> Option<Ingredient> {

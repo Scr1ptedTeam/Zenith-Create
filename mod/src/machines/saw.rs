@@ -305,7 +305,7 @@ fn recipes_for(host: &dyn Host, input: &ItemStack, filter: &super::chute_inv::Fi
         return vec![Candidate { processing: step.recipe.clone(), step: Some(step) }];
     }
     let mut found = Vec::new();
-    for recipe in host.recipes_of_type(RECIPE_TYPE) {
+    for recipe in host.recipes_of_type(RECIPE_TYPE).iter() {
         if recipe.json.get("ignore_in_automation").and_then(|v| v.as_bool()) == Some(true) {
             continue;
         }
@@ -341,7 +341,7 @@ fn recipes_for(host: &dyn Host, input: &ItemStack, filter: &super::chute_inv::Fi
         found.push(Candidate { processing: parsed, step: None });
     }
     if vanilla_recipes::ALLOW_STONECUTTING_ON_SAW {
-        for recipe in host.recipes_of_type(STONECUTTING) {
+        for recipe in host.recipes_of_type(STONECUTTING).iter() {
             if let Some(processing) = stonecutting(host, &recipe.id, &recipe.json, input, filter) {
                 found.push(Candidate { processing, step: None });
             }

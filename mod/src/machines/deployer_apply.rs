@@ -51,9 +51,9 @@ pub fn hooks() -> Box<dyn Hooks> {
 
 type Found = Option<(&'static str, String)>;
 
-/// What was looked up, by the item ids it was asked for, and how many recipes there were then.
+/// What was looked up, by the item ids it was asked for, and the tables they came from.
 struct Cache {
-    recipes: usize,
+    recipes: [std::sync::Arc<[crate::compat::CustomRecipe]>; 3],
     deploying: HashMap<(String, String), Found>,
     manual: HashMap<(String, String), Option<String>>,
 }
@@ -61,12 +61,11 @@ struct Cache {
 static CACHE: Mutex<Option<Cache>> = Mutex::new(None);
 
 fn cache(host: &dyn Host) -> MutexGuard<'static, Option<Cache>> {
+    let recipes = [DEPLOYING, ITEM_APPLICATION, POLISHING].map(|kind| host.recipes_of_type(kind));
     let mut guard = CACHE.lock().unwrap_or_else(PoisonError::into_inner);
-    let count = host.recipes_of_type(DEPLOYING).len()
-        + host.recipes_of_type(ITEM_APPLICATION).len()
-        + host.recipes_of_type(POLISHING).len();
-    if guard.as_ref().is_none_or(|c| c.recipes != count) {
-        *guard = Some(Cache { recipes: count, deploying: HashMap::new(), manual: HashMap::new() });
+    if guard.as_ref().is_none_or(|c| c.recipes.iter().zip(&recipes).any(|(a,b)| !std::sync::Arc::ptr_eq(a,b))
+        || c.deploying.len() + c.manual.len() >= 4096) {
+        *guard = Some(Cache { recipes, deploying: HashMap::new(), manual: HashMap::new() });
     }
     guard
 }
@@ -93,7 +92,7 @@ fn search(host: &dyn Host, stack: &ItemStack, held: &ItemStack) -> Found {
         &[DEPLOYING, ITEM_APPLICATION]
     };
     for &kind in kinds {
-        for recipe in host.recipes_of_type(kind) {
+        for recipe in host.recipes_of_type(kind).iter() {
             if recipe.id.ends_with("_manual_only") {
                 continue;
             }
@@ -179,7 +178,8 @@ pub(super) fn apply(host: &mut dyn Host, stack: &ItemStack, held: &ItemStack) ->
 }
 
 fn resolve(host: &dyn Host, kind: &str, id: &str) -> Option<(Processing, bool)> {
-    let recipe = host.recipes_of_type(kind).iter().find(|r| r.id == id)?;
+    let table = host.recipes_of_type(kind);
+    let recipe = table.iter().find(|r| r.id == id)?;
     let keep = recipe.json.get("keep_held_item").and_then(Value::as_bool).unwrap_or(false);
     Some((recipes::parse(host, &recipe.id, &recipe.json)?, keep))
 }

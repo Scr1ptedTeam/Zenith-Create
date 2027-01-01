@@ -25,6 +25,10 @@ const HEARD: &str = "HeardSignal";
 /// Every position a block entity has read, by dimension: whether `neighborChanged` fired there since.
 static POSITIONS: LazyLock<Mutex<HashMap<(&'static str, [i32; 3]), bool>>> = LazyLock::new(Mutex::default);
 
+pub(crate) fn reset() {
+    POSITIONS.lock().unwrap_or_else(PoisonError::into_inner).clear();
+}
+
 /// `neighborChanged` on the block at `pos`: its next [`read`] asks the world.
 pub fn heard(dimension: &'static str, pos: [i32; 3]) {
     let mut positions = POSITIONS.lock().unwrap_or_else(PoisonError::into_inner);

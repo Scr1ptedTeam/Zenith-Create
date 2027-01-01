@@ -509,6 +509,11 @@ impl Hooks for Core {
 
     /// Turning a Hand Crank, with anything in hand or nothing, as Create's `HandCrankBlock.use`.
     fn right_click_block(&self, host: &mut dyn Host, event: &mut RightClickBlockEvent) -> Flow {
+        // A wrench is handled by use_item_on. A value box, depot or crank
+        // must not consume the same click before the item gets it.
+        if host.equipment(EquipmentSlot::MainHand).is_some_and(|s| &*s.item == WRENCH) {
+            return Flow::Continue;
+        }
         // A value box takes the click before the block does (`ValueSettingsInputHandler`).
         if let Flow::Cancel = machines::value_box::right_click(host, event) {
             return Flow::Cancel;
@@ -594,35 +599,27 @@ impl Hooks for Core {
         let Some(block) = block else {
             return Flow::Continue;
         };
-        if block == Block::Motor {
-            // The speed is the value box (`machines/value_box.rs`); Create's Wrench only turns a motor.
-        } else if block == Block::Press {
-            // A quarter turn clockwise seen from above, as Create's wrench turns a horizontal
-            // block clicked on its top (`IWrenchable.getRotatedBlockState`); here on any face.
-            if let Some(facing) = host
-                .block_property(pos, "facing")
-                .as_deref()
-                .and_then(Dir::from_name)
-            {
-                let next = match facing {
-                    Dir::North => Dir::East,
-                    Dir::East => Dir::South,
-                    Dir::South => Dir::West,
-                    _ => Dir::North,
-                };
-                host.set_block_property(pos, "facing", next.name());
-                util::wrench_rotate_sound(host, pos);
+        let Some(face) = Dir::from_normal(event.face) else { return Flow::Continue };
+        // IWrenchable.getRotatedBlockState uses the targeted face as pivot.
+        util::wrench(host, pos, |host| match block {
+            Block::Motor | Block::HandCrank | Block::Press => {
+                if block == Block::Press && face.axis() != Axis::Y { return; }
+                if let Some(dir) = util::facing(host, pos, "facing") {
+                    let next = dir.clockwise_about(face.axis());
+                    if dir != next {
+                        host.set_block_property(pos, "facing", next.name());
+                    }
+                }
             }
-        } else if let Some(axis) = host
-            .block_property(pos, "axis")
-            .as_deref()
-            .and_then(Axis::from_name)
-        {
-            let next = Axis::ALL[(axis.index() + 1) % 3];
-            host.set_block_property(pos, "axis", next.name());
-            util::wrench_rotate_sound(host, pos);
-        }
-        Flow::Cancel
+            _ => {
+                if let Some(axis) = host.block_property(pos, "axis").as_deref().and_then(Axis::from_name) {
+                    let next = create_kinetics::rules::encased::rotate_axis(axis, face.axis());
+                    if axis != next {
+                        host.set_block_property(pos, "axis", next.name());
+                    }
+                }
+            }
+        })
     }
 }
 
@@ -716,7 +713,18 @@ impl mod_api::Hooks for Mod {
         compat::events::component_types(event)
     }
 
+    fn server_started(&self, _: &mut dyn mod_api::ServerHost, _: &mut mod_api::ServerStartedEvent) {
+        compat::host_services::reset_recipes();
+        compat::events::reset_slots();
+        signals::reset();
+    }
+
+    fn recipes_received(&self, _: &mut dyn mod_api::ClientHost, _: &mut mod_api::RecipesReceivedEvent<'_>) {
+        compat::host_services::reset_recipes();
+    }
+
     fn server_tick(&self, host: &mut dyn mod_api::ServerHost, event: &mut mod_api::ServerTickEvent<'_>) {
+        compat::host_services::advance_recipes();
         compat::events::server_tick(host, event)
     }
 

@@ -770,8 +770,8 @@ mod glue_tests {
         fn play_sound(&mut self, _: &str, _: [f64; 3], _: usize, _: f32, _: f32) -> bool {
             true
         }
-        fn recipes_of_type(&self, kind: &str) -> &[crate::compat::CustomRecipe] {
-            if kind == RECIPE_TYPE { &self.recipes } else { &[] }
+        fn recipes_of_type(&self, kind: &str) -> std::sync::Arc<[crate::compat::CustomRecipe]> {
+            if kind == RECIPE_TYPE { self.recipes.clone().into() } else { std::sync::Arc::from([]) }
         }
         fn recipe_ingredient(&self, json: &Value) -> Option<crate::compat::Ingredient> {
             let item = json.as_str()?.to_owned();

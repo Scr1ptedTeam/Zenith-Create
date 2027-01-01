@@ -174,6 +174,34 @@ impl Hooks for Draw {
         if client.screen != NativeScreenKind::Playing || client.gui_hidden {
             return;
         }
+        if host.equipment(crate::compat::EquipmentSlot::MainHand)
+            .is_some_and(|s| &*s.item == crate::util::WRENCH)
+        {
+            // An end face is parallel to the shaft: point at a side to turn it.
+            if let Some(hit) = host.raycast(vb::REACH as f32)
+                && matches!(hit.block.as_str(), "create:gearshift" | "create:shaft" |
+                    "create:clutch" | "create:cogwheel" | "create:large_cogwheel" |
+                    "create:water_wheel" | "create:gearbox" | "create:sequenced_gearshift")
+            {
+                let pos = [hit.block_x, hit.block_y, hit.block_z];
+                if let Some(axis) = host.block_property(pos, "axis").as_deref().and_then(Axis::from_name) {
+                    let side = geo::nearest_face([hit.x - pos[0] as f64, hit.y - pos[1] as f64, hit.z - pos[2] as f64]);
+                    let next = create_kinetics::rules::encased::rotate_axis(axis, side.axis());
+                    let label = if axis == next {
+                        let locale = host.new_client().and_then(|h| h.local_player()?.locale(h));
+                        if locale.is_some_and(|s| s.starts_with("ru")) {
+                            "Наведите на боковую грань".to_owned()
+                        } else { "Aim at a side face".to_owned() }
+                    } else { format!("{} → {}", axis.name(), next.name()).to_uppercase() };
+                    let width = host.text_width(&label);
+                    let x = (client.gui_size[0] - width) * 0.5;
+                    let y = client.gui_size[1] * 0.5 - 35.;
+                    host.fill(event.batch, [x-5.,y-4.,width+10.,16.], 0xe0211a14);
+                    host.text(event.batch, &label, [x,y], 0xffdc89, true);
+                }
+            }
+            return;
+        }
         let Some(looked) = looked_at(&*host) else {
             return;
         };

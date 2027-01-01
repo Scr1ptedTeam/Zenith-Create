@@ -222,23 +222,42 @@ pub(super) fn player_view(host: &dyn mod_api::Host, player: PlayerRef) -> Native
 
 // --- recipes -------------------------------------------------------------------------------------------------
 
-type RecipeTable = HashMap<String, (std::sync::Arc<[mod_api::Recipe]>, &'static [CustomRecipe])>;
-static RECIPES: LazyLock<Mutex<RecipeTable>> = LazyLock::new(Mutex::default);
+// WASM reconstructs each reply. A new Arc address does not mean a resource reload.
+// Own only the latest snapshot per recipe type. In-flight users keep their Arc.
+type RecipeList = std::sync::Arc<[CustomRecipe]>;
+static RECIPE_TICK: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+pub(crate) fn advance_recipes() {
+    RECIPE_TICK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
 
-/// The recipes of `kind` as the old API listed them. The game hands out the same table until a reload, so a
-/// slice is built (and leaked) only when it changes.
-pub(super) fn recipes(host: &dyn mod_api::Host, kind: &str) -> &'static [CustomRecipe] {
+pub(crate) fn reset_recipes() {
+    lock(&RECIPES).clear();
+}
+
+static RECIPES: LazyLock<Mutex<HashMap<String, (u32, RecipeList)>>> = LazyLock::new(Mutex::default);
+
+pub(super) fn recipes(host: &dyn mod_api::Host, kind: &str) -> RecipeList {
+    // Reading the host decodes the whole table from JSON. Amortize that cost and
+    // periodically revalidate server data packs even if no reload hook fired.
+    let now = RECIPE_TICK.load(std::sync::atomic::Ordering::Relaxed);
+    if let Some((tick, list)) = lock(&RECIPES).get(kind)
+        && now.wrapping_sub(*tick) < 100
+    {
+        return list.clone();
+    }
     let fresh = host.recipes_of_type(kind);
     let mut table = lock(&RECIPES);
-    if let Some((old, list)) = table.get(kind) {
-        if std::sync::Arc::ptr_eq(old, &fresh) {
-            return list;
-        }
+    if let Some((tick, old)) = table.get_mut(kind)
+        && old.len() == fresh.len()
+        && old.iter().zip(fresh.iter()).all(|(a, b)| a.id == b.id &&
+            (std::sync::Arc::ptr_eq(&a.json, &b.json) || a.json == b.json))
+    {
+        *tick = now;
+        return old.clone();
     }
-    let list: Vec<CustomRecipe> =
-        fresh.iter().map(|recipe| CustomRecipe { id: recipe.id.clone(), json: recipe.json.clone() }).collect();
-    let list: &'static [CustomRecipe] = Box::leak(list.into_boxed_slice());
-    table.insert(kind.to_owned(), (fresh, list));
+    let list: RecipeList = fresh.iter()
+        .map(|r| CustomRecipe { id: r.id.clone(), json: r.json.clone() }).collect();
+    table.insert(kind.to_owned(), (now, list.clone()));
     list
 }
 

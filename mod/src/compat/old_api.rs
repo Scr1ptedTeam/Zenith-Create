@@ -1458,9 +1458,9 @@ pub trait Host {
         gap("recipe_result");
         None
     }
-    fn recipes_of_type(&self, kind: &str) -> &[CustomRecipe] {
+    fn recipes_of_type(&self, kind: &str) -> std::sync::Arc<[CustomRecipe]> {
         gap("recipes_of_type");
-        &[]
+        std::sync::Arc::from([])
     }
     fn remove_component(
         &self,

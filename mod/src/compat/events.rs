@@ -95,6 +95,10 @@ pub fn items_new(host: &dyn mod_api::Host, slots: &[Option<ItemStack>]) -> Vec<O
 static SLOT_CACHE: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<[i32; 3], Vec<Option<ItemStack>>>>> =
     std::sync::LazyLock::new(Default::default);
 
+pub(crate) fn reset_slots() {
+    SLOT_CACHE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
+}
+
 pub fn cache_slots(pos: [i32; 3], items: &[Option<ItemStack>]) {
     let mut cache = SLOT_CACHE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if items.iter().all(Option::is_none) {

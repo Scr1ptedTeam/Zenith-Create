@@ -35,6 +35,10 @@ def prepare(rev):
     (pkg/'Cargo.toml').write_text((src/'Cargo.toml').read_text(encoding='utf8')+f"\n[package.metadata.horizon]\nsdk = '{rev}'\n", encoding='utf8')
     (pkg/'horizon-mod.toml').write_text((src/'horizon-mod.toml').read_text(encoding='utf8').split('# Native code')[0],encoding='utf8')
     if rev.startswith('c666da0'): old_sdk()
+    if not rev.startswith('b7fad5b'):
+        # Earlier SDKs lack PlayerRef.locale. Infer the hint language from the translated item.
+        replace('machines/value_box_draw.rs', ('let locale = host.new_client().and_then(|h| h.local_player()?.locale(h));',
+            'let locale = say(host, "item.create.wrench").to_lowercase().contains("ключ").then_some("ru");'))
 
 def build(rev):
     prepare(rev)

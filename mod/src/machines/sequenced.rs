@@ -158,7 +158,7 @@ pub(crate) fn find(
     if kinds.is_empty() {
         return None;
     }
-    for recipe in kinds {
+    for recipe in kinds.iter() {
         let json = &*recipe.json;
         let transitional = json
             .get("transitional_item")
@@ -220,7 +220,8 @@ fn is_assembly_item(id: &str) -> bool {
 }
 
 fn description(lang: &create_kinetics::rules::goggles::Lang, host: &dyn Host, assembly: &str, index: usize) -> Option<String> {
-    let recipe = host.recipes_of_type(TYPE).iter().find(|r| r.id == assembly)?;
+    let table = host.recipes_of_type(TYPE);
+    let recipe = table.iter().find(|r| r.id == assembly)?;
     let step = recipe.json.get("sequence")?.get(index)?;
     let machine = Machine::of_type(step.get("type")?.as_str()?)?;
     let key = machine.description_key();
@@ -274,7 +275,8 @@ impl Hooks for Sequenced {
         let Some((assembly, step, _)) = carried(event.stack) else {
             return;
         };
-        let Some(recipe) = host.recipes_of_type(TYPE).iter().find(|r| r.id == assembly) else {
+        let table = host.recipes_of_type(TYPE);
+        let Some(recipe) = table.iter().find(|r| r.id == assembly) else {
             return;
         };
         let len = recipe.json.get("sequence").and_then(Value::as_array).map_or(0, Vec::len);
