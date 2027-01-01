@@ -47,11 +47,9 @@ pub fn looked_at(host: &dyn Host) -> Option<Looked> {
         return None;
     }
     let pos = [hit.block_x, hit.block_y, hit.block_z];
-    let eye = client.eye_position?;
-    let look = geo::view_vector(f64::from(client.yaw), f64::from(client.pitch));
+    // Use Horizon's actual outline hit instead of intersecting a second collision ray.
     let at = [hit.x - f64::from(pos[0]), hit.y - f64::from(pos[1]), hit.z - f64::from(pos[2])];
-    let guess = geo::nearest_face(at).normal();
-    let hit_side = vb::hit_of(host, eye, look, pos, guess)?;
+    let hit_side = Hit { side: geo::nearest_face(at), local: at };
     Some(Looked { pos, block: hit.block, hit: hit_side })
 }
 
@@ -71,9 +69,8 @@ pub struct Shown {
 pub fn shown(host: &dyn Host, looked: &Looked) -> Vec<Shown> {
     let side = looked.hit.side;
     vb::with_props(host, looked.pos, &looked.block, |p, nbt| {
-        let Some(nbt) = nbt else {
-            return Vec::new();
-        };
+        let empty = crate::compat::Compound::default();
+        let nbt = nbt.unwrap_or(&empty);
         let mut out = Vec::new();
         for def in table::boxes(&looked.block) {
             if !(def.active)(p) || !def.slot.exists(p, side) {
@@ -183,6 +180,24 @@ impl Hooks for Draw {
         let Some(item) = shown(&*host, &looked).into_iter().find(|item| item.hovered) else {
             return;
         };
+        // The WASM geometry bridge only submits lines and quads. Put the live
+        // value in a HUD label anchored above the reticle, in GUI pixels.
+        let label=match item.def.kind {
+            Kind::Value { behaviour: Behaviour::Options { options }, .. } =>
+                say(host,options.get(item.values.scroll.max(0) as usize).copied().unwrap_or("")),
+            Kind::Value { behaviour: Behaviour::Kinetic { .. }, .. } => format!("{} RPM", item.values.scroll),
+            Kind::Value { behaviour, .. } => board::box_text(behaviour, &item.values),
+            Kind::Filter { .. } => board::count_label(item.counts,&item.values),
+        };
+        let [w,h]=client.gui_size;
+        if !label.is_empty(){
+            let width=host.text_width(&label);
+            let x=(w-width)*0.5;
+            let y=h*0.5-38.;
+            host.fill(event.batch,[x-5.,y-4.,width+10.,16.],0xe0211a14);
+            host.fill(event.batch,[x-5.,y+11.,width+10.,1.],0xffedb45e);
+            host.text(event.batch,&label,[x,y],0xffdc89,true);
+        }
         let mut lines = vec![say(&*host, item.def.label())];
         match item.def.kind {
             Kind::Value { .. } => lines.push(say(&*host, "create.gui.value_settings.hold_to_edit")),

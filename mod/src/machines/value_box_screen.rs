@@ -36,6 +36,17 @@ const MOD: &str = crate::compat::MOD_ID;
 const RIGHT: i32 = 1;
 
 struct Screen;
+/// Horizon also delivers use through the bound action (pads, remapped keys, control socket).
+/// Unlike window events this path can be sampled on headless clients.
+pub fn sample_use(host: &mut dyn mod_api::ClientHost) {
+    if !host.playing() {return;}
+    let down=host.mapping("key.use").ok().flatten().is_some_and(|m|m.down) || host.is_key_down("key.mouse.right");
+    let previous=client().right_down;
+    if previous != down {
+        let mut adapter=crate::compat::adapter::Adapter::ClientMut(host);
+        Screen.key(&mut adapter,&mut KeyEvent{key:"key.mouse.right",pressed:down});
+    }
+}
 
 pub fn hooks() -> Box<dyn Hooks> {
     Box::new(Screen)
@@ -238,7 +249,7 @@ impl Hooks for Screen {
 
     /// `ValueSettingsScreen.mouseReleased`: letting go of the right button sets the value under the pointer.
     fn screen_mouse_button_released_pre(&self, host: &dyn Host, event: &mut ScreenMouseButtonReleasedPreEvent<'_>) -> Flow {
-        if event.screen.id != "mod" || host.mod_screen() != Some(MOD) || event.button != RIGHT {
+        if event.screen.id != "mod" || host.mod_screen() != Some(MOD) || !matches!(event.button, RIGHT | 0) {
             return Flow::Continue;
         }
         let mut c = client();
@@ -284,7 +295,10 @@ impl Hooks for Screen {
 
     fn screen_closing(&self, _: &dyn Host, event: &mut ScreenClosingEvent<'_>) {
         if event.screen.id == "mod" {
-            client().open = None;
+            let mut state=client();
+            state.right_down=false;
+            state.hold=None;
+            state.open=None;
         }
     }
 }
