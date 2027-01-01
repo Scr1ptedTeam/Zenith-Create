@@ -22,6 +22,7 @@
 | [mod/src/machines](mod/src/machines) | Механизмы, обработчики и отрисовка |
 | [reference](reference/src/main/java/com/simibubi/create) | Эталонный Java-код Create 6.0.10 |
 | [build.py](build.py) и [sdk.json](sdk.json) | Сборка под конкретную ревизию Horizon |
+| [GUI-TEST.md](GUI-TEST.md) | Проверка панелей в Horizon |
 | [parity.py](parity.py) | Сравнение выбранных расчётов Java и Rust |
 | [audit.py](audit.py) и [recipes.tsv](dist/recipes.tsv) | Сверка рецептов с JAR и таблица различий |
 
