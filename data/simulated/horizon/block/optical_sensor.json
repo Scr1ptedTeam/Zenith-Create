@@ -1,0 +1,36 @@
+{
+  "template": "minecraft:stone",
+  "properties": {
+    "hardness": 1.5,
+    "explosion_resistance": 6.0,
+    "occludes": false,
+    "requires_tool": false
+  },
+  "state_properties": {
+    "facing": {
+      "type": "enum",
+      "values": [
+        "east",
+        "north",
+        "south",
+        "west"
+      ]
+    },
+    "powered": {
+      "type": "boolean"
+    },
+    "target": {
+      "type": "enum",
+      "values": [
+        "ceiling",
+        "floor",
+        "wall"
+      ]
+    }
+  },
+  "default_state": {
+    "facing": "north",
+    "powered": "false",
+    "target": "floor"
+  }
+}

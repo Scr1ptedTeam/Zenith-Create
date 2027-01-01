@@ -1,0 +1,59 @@
+{
+  "template": "minecraft:stone",
+  "properties": {
+    "hardness": 1.5,
+    "explosion_resistance": 6.0,
+    "occludes": false,
+    "requires_tool": false
+  },
+  "state_properties": {
+    "axis": {
+      "type": "enum",
+      "values": [
+        "x",
+        "y",
+        "z"
+      ]
+    },
+    "down": {
+      "type": "boolean"
+    },
+    "east": {
+      "type": "boolean"
+    },
+    "encased": {
+      "type": "boolean"
+    },
+    "north": {
+      "type": "boolean"
+    },
+    "section": {
+      "type": "enum",
+      "values": [
+        "end",
+        "front",
+        "single"
+      ]
+    },
+    "south": {
+      "type": "boolean"
+    },
+    "up": {
+      "type": "boolean"
+    },
+    "west": {
+      "type": "boolean"
+    }
+  },
+  "default_state": {
+    "axis": "y",
+    "down": "false",
+    "east": "false",
+    "encased": "false",
+    "north": "false",
+    "section": "end",
+    "south": "false",
+    "up": "false",
+    "west": "false"
+  }
+}

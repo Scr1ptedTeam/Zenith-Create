@@ -233,6 +233,9 @@ pub(crate) fn attached_towards(state: &str, dir: IVec3) -> bool {
     if id == crate::whistle::ID {
         return if kinetics::prop(state, "wall") == Some("true") { f == Some(dir) } else { dir == IVec3::NEG_Y };
     }
+    if let Some(sail) = crate::api::sails::of(state) {
+        return axis_of(crate::api::vec_of(sail.normal)) != axis_of(dir);
+    }
     if bearing::is_sail(id) {
         return f.is_some_and(|f| axis_of(f) != axis_of(dir));
     }
@@ -393,7 +396,7 @@ impl Search<'_> {
         }
         match id {
             bearing::PISTON | bearing::STICKY_PISTON => kinetics::prop(state, "state") != Some("moving"),
-            bearing::MECHANICAL | bearing::CLOCKWORK | bearing::PULLEY | bearing::ELEVATOR_PULLEY => !(self.running)(p),
+            bearing::MECHANICAL | crate::aeronautics::PROP | crate::aeronautics::GYRO | bearing::CLOCKWORK | bearing::PULLEY | bearing::ELEVATOR_PULLEY => !(self.running)(p),
             _ => true,
         }
     }
@@ -519,9 +522,9 @@ impl Search<'_> {
                         }
                     }
                 }
-                bearing::MECHANICAL | bearing::WINDMILL => {
+                bearing::MECHANICAL | crate::aeronautics::PROP | crate::aeronautics::GYRO | bearing::WINDMILL => {
                     // `Contraption.moveBearing`, `moveWindmillBearing`.
-                    if let Some(f) = facing(&state).filter(|f| id != bearing::MECHANICAL || !(self.steady)(*f, pos)) {
+                    if let Some(f) = facing(&state).filter(|f| !matches!(id.as_str(), bearing::MECHANICAL | crate::aeronautics::PROP | crate::aeronautics::GYRO) || !(self.steady)(*f, pos)) {
                         push(&mut frontier, &mut queued, seen, pos + f);
                     }
                 }

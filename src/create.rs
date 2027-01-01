@@ -32,7 +32,7 @@ use mod_api::{
     BlockEntityTicksEvent, BlockPart, InteractionResult, ModelRef, UseWithoutItemEvent,
 };
 
-pub const KINETIC_BLOCKS: [&str; 79] = [
+pub const KINETIC_BLOCKS: [&str; 99] = [
     crate::backtank::COPPER,
     crate::backtank::NETHERITE,
     crate::crafter::ID,
@@ -112,6 +112,26 @@ pub const KINETIC_BLOCKS: [&str; 79] = [
     "create:creative_motor",
     "aeronautics:wooden_propeller",
     "aeronautics:andesite_propeller",
+    crate::aeronautics::BURNER,
+    crate::aeronautics::VENT,
+    "aeronautics:propeller_bearing",
+    "aeronautics:gyroscopic_propeller_bearing",
+    "aeronautics:white_envelope_encased_shaft",
+    "aeronautics:orange_envelope_encased_shaft",
+    "aeronautics:magenta_envelope_encased_shaft",
+    "aeronautics:light_blue_envelope_encased_shaft",
+    "aeronautics:yellow_envelope_encased_shaft",
+    "aeronautics:lime_envelope_encased_shaft",
+    "aeronautics:pink_envelope_encased_shaft",
+    "aeronautics:gray_envelope_encased_shaft",
+    "aeronautics:light_gray_envelope_encased_shaft",
+    "aeronautics:cyan_envelope_encased_shaft",
+    "aeronautics:purple_envelope_encased_shaft",
+    "aeronautics:blue_envelope_encased_shaft",
+    "aeronautics:brown_envelope_encased_shaft",
+    "aeronautics:green_envelope_encased_shaft",
+    "aeronautics:red_envelope_encased_shaft",
+    "aeronautics:black_envelope_encased_shaft",
 ];
 
 pub(crate) fn register(r: &mut dyn Registrar) {
@@ -727,6 +747,10 @@ impl BlockEntityPart for Kinetic {
             if crate::mysterious_clock::is_clock(kinetics::block_of(&s)) {
                 crate::mysterious_clock::tick(host, level, &dim.to_owned(), e, kinetics::block_of(&s)==crate::mysterious_clock::ID);
             }
+            if matches!(kinetics::block_of(&s),crate::aeronautics::BURNER | crate::aeronautics::VENT){
+                crate::aeronautics::emitter_tick(host,level,&dim.to_owned(),pos,&s);
+                return;
+            }
             let ticked = match kinetics::block_of(&s) {
                 crate::engine::POWERED => Some(crate::engine::shaft_tick(&mut e.entity.nbt)),
                 crate::flapdisplay::BOARD => Some(crate::flapdisplay::be_tick(host, &dim.to_owned(), level, pos, &s, &mut e.entity.nbt)),
@@ -1292,7 +1316,7 @@ impl BlockEntityPart for Kinetic {
                 let deg = kinetics::bearing_angle(0, pos, node.axis, node.dir);
                 draw.push();
                 draw.rotate_about(axis_vec(node.axis), deg, [0.5; 3]);
-                let model = if windmill { kinetics::BEARING_TOP_WOODEN } else { kinetics::BEARING_TOP };
+                let model = kinetics::plate(kinetics::block_of(&s), windmill);
                 draw_model(draw, model, &kinetics::turn_steps(kinetics::facing_turns_up(node.axis, node.dir)), None);
                 draw.pop();
             }
@@ -1645,6 +1669,7 @@ pub(crate) fn server_tick(host: &mut dyn ServerHost, st: &mut State, dim: &str, 
         }
     }
 
+    crate::aeronautics::rotors(host, world, dim, level, &nodes, &speeds, &on_body);
     crate::propellers::server_tick(host, world, dim, level, &nodes, &speeds, &on_body);
     crate::api::bodies::server_tick(host, world, dim, level);
     let addon_stall = crate::api::contraptions::server_tick(host, world, dim, level);

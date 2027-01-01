@@ -121,6 +121,7 @@ mod transport;
 pub mod mounted;
 mod openpipe;
 mod propellers;
+mod aeronautics;
 mod deployer;
 mod sawing;
 mod vault;
@@ -382,6 +383,7 @@ struct Debris {
 
 /// Физика одного измерения.
 struct LevelWorld {
+    balloons: aeronautics::Balloons,
     scene: Scene,
     subs: HashMap<u64, SubLevel>,
     /// uid display-сущности, которую ещё надо найти -> (тело, тик запроса).
@@ -420,6 +422,7 @@ impl LevelWorld {
     }
     fn new() -> Self {
         Self {
+            balloons: Default::default(),
             scene: Scene::new(),
             subs: HashMap::new(),
             pending: HashMap::new(),
@@ -1441,6 +1444,7 @@ fn tick_world(host: &mut dyn ServerHost, dim: &str, level: LevelRef, st: &mut St
         }
     }
 
+    aeronautics::lift(&*host, world, level, dim);
     let floating: HashMap<u64, Vec<(levitation::Floating, Vec<IVec3>)>> =
         world.subs.iter().map(|(id, sub)| (*id, floating_cells(&*host, sub))).filter(|(_, c)| !c.is_empty()).collect();
 
@@ -3708,6 +3712,7 @@ impl Hooks for Mod {
         register_payloads(r);
         toolbelt::register(r);
         wrenchmenu::register(r);
+        aeronautics::register(r);
         create::register(r);
         cfg::register(r);
         material_fluids::register(r);

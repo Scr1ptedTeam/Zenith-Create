@@ -505,7 +505,7 @@ pub fn parse(state: &str) -> Option<Node> {
         "create:water_wheel" => Kind::WaterWheel { large: false },
         "create:large_water_wheel" => Kind::WaterWheel { large: true },
         "create:mechanical_press" => Kind::Press,
-        "create:mechanical_bearing" => Kind::Bearing { windmill: false },
+        "create:mechanical_bearing" | crate::aeronautics::PROP | crate::aeronautics::GYRO => Kind::Bearing { windmill: false },
         "create:windmill_bearing" => Kind::Bearing { windmill: true },
         "create:clockwork_bearing" => Kind::Clock,
         "create:mechanical_piston" | "create:sticky_mechanical_piston" => Kind::Piston {
@@ -533,6 +533,7 @@ pub fn parse(state: &str) -> Option<Node> {
         "create:deployer" => Kind::Deployer { facing: FACINGS.iter().position(|f| Some(*f) == prop(state, "facing"))? as u8 },
         "create:mechanical_saw" => Kind::Saw { facing: FACINGS.iter().position(|f| Some(*f) == prop(state, "facing"))? as u8 },
         "create:gantry_carriage" => Kind::Gantry { facing: FACINGS.iter().position(|f| Some(*f) == prop(state, "facing"))? as u8 },
+        s if s.starts_with("aeronautics:") && s.ends_with("_envelope_encased_shaft") => Kind::Split(Split::Encased { brass: false }),
         "create:andesite_encased_shaft" => Kind::Split(Split::Encased { brass: false }),
         "create:brass_encased_shaft" => Kind::Split(Split::Encased { brass: true }),
         "create:sequenced_gearshift" => Kind::Split(Split::Sequenced),
@@ -2099,7 +2100,7 @@ pub fn display_spin(name: &str, get: impl Fn(&str) -> Option<String>, center: [f
             let windmill = node.kind == (Kind::Bearing { windmill: true });
             let a = angle_at(speed, phase(Kind::Shaft, node.axis, cell));
             let shaft = part("create:block/shaft_half", facing_turns_south(node.axis, -node.dir), node.axis, a);
-            let model = if windmill { BEARING_TOP_WOODEN } else { BEARING_TOP };
+            let model = plate(name, windmill);
             let (own, at) = resolve(body, cell);
             let turn = if own != 0 && node.kind == (Kind::Bearing { windmill: false }) && !bearing_running(own, at) {
                 steady_top(own, at, node.axis, node.dir)
@@ -2334,6 +2335,14 @@ pub const PULLEY_COIL: &str = "create:block/rope_pulley/rope_coil";
 /// Поворот катушки шкива как у блока (`rope_pulley.json`: ось x — y 90).
 pub fn pulley_coil_turns(axis: usize) -> (i32, i32) {
     (0, if axis == 0 { 90 } else { 0 })
+}
+pub(crate) fn plate(name: &str, windmill: bool) -> &'static str {
+    match name {
+        crate::aeronautics::PROP => "aeronautics:block/propeller_bearing/bearing_plate",
+        crate::aeronautics::GYRO => "aeronautics:block/gyroscopic_propeller_bearing/metal_bearing_plate",
+        _ if windmill => BEARING_TOP_WOODEN,
+        _ => BEARING_TOP,
+    }
 }
 pub const BEARING_TOP: &str = "create:block/bearing/top";
 pub const BEARING_TOP_WOODEN: &str = "create:block/bearing/top_wooden";
@@ -2763,6 +2772,8 @@ pub const EXTRA_MODELS: &[&str] = &[
     LEVER_MODEL,
     BEARING_TOP,
     BEARING_TOP_WOODEN,
+    "aeronautics:block/propeller_bearing/bearing_plate",
+    "aeronautics:block/gyroscopic_propeller_bearing/metal_bearing_plate",
     crate::createui::SAIL_MODEL,
     crate::createui::SAIL_FRAME_MODEL,
     "create:block/shaft",

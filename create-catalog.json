@@ -1,10 +1,10 @@
 {
   "schema": 2,
   "id": "physblock",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "game": "26.4.1",
   "sdk": "0632bb9",
-  "url": "https://github.com/Scr1ptedTeam/Zenith-Create/releases/download/create-native-v0.1.8/Create-0.1.8-windows-x64.zip",
-  "sha256": "912c462e04e756ec85aded791fef24244bb36803873d3394ea91f3f06e52c273",
-  "size": 184326972
+  "url": "https://github.com/Scr1ptedTeam/Zenith-Create/releases/download/create-native-v0.1.9/Create-0.1.9-windows-x64.zip",
+  "sha256": "99a332f19f147ae1d487b28d69856a73a51d69cb834737d08d2f83f992fc4c31",
+  "size": 184550698
 }

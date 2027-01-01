@@ -1,0 +1,40 @@
+{
+  "template": "minecraft:stone",
+  "properties": {
+    "hardness": 1.5,
+    "explosion_resistance": 6.0,
+    "occludes": false,
+    "requires_tool": false
+  },
+  "state_properties": {
+    "dial": {
+      "type": "enum",
+      "values": [
+        "linear",
+        "radial"
+      ]
+    },
+    "face": {
+      "type": "enum",
+      "values": [
+        "ceiling",
+        "floor",
+        "wall"
+      ]
+    },
+    "facing": {
+      "type": "enum",
+      "values": [
+        "east",
+        "north",
+        "south",
+        "west"
+      ]
+    }
+  },
+  "default_state": {
+    "dial": "linear",
+    "face": "floor",
+    "facing": "north"
+  }
+}

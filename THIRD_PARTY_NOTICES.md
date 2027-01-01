@@ -1232,3 +1232,6 @@ no Create texture pixels, generated tiles, or other assets are bundled here.
   наклон оси).
 * Create Aeronautics: `src/potato.rs` (`launch`, множитель урона) — MountedPotatoCannonBlockEntity, PotatoProjectileEntityMixin.
 * Sable (MIT, RyanHCode, https://github.com/ryanhcode/sable): `src/levitation.rs` — FloatingBlockController, FloatingBlockData, FloatingBlockMaterial.
+
+## 0.1.9
+Block definitions, recipes, balloon and propeller behavior adapted from Simulated Project 1.3.3 (Aeronautics, Simulated, Offroad, public domain per its LICENSE.md). Sable concepts are implemented via Physblock and Rapier. Runtime models and textures come from the compatible 1.3.2 resources pinned in horizon-mod.toml. No Java game or mod JARs are included.

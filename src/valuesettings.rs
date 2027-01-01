@@ -72,7 +72,7 @@ pub(crate) fn of(state: &str) -> Option<&'static [What]> {
         crate::tunnel::BRASS => &[Filter, Mode("SelectionMode")],
         crate::arm::ARM => &[Mode("SelectionMode")],
         crate::roller::ID => &[Filter, Mode("RollingMode")],
-        bearing::MECHANICAL => &[Mode("RotationMode")],
+        bearing::MECHANICAL | crate::aeronautics::PROP | crate::aeronautics::GYRO => &[Mode("RotationMode")],
         bearing::WINDMILL | crate::engine::ID => &[Mode("RotationDirection")],
         bearing::CLOCKWORK => &[Mode("ClockHands")],
         bearing::PISTON | bearing::STICKY_PISTON | bearing::PULLEY => &[Mode("MovementMode")],

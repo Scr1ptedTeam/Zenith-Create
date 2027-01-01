@@ -1,0 +1,52 @@
+{
+  "template": "minecraft:stone",
+  "properties": {
+    "hardness": 1.5,
+    "explosion_resistance": 6.0,
+    "occludes": false,
+    "requires_tool": false
+  },
+  "shapes": {
+    "properties": [
+      "powered"
+    ],
+    "values": {
+      "true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5625,
+          1
+        ]
+      ],
+      "false": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0.5625,
+          1
+        ]
+      ]
+    }
+  },
+  "state_properties": {
+    "powered": {
+      "type": "boolean"
+    },
+    "variant": {
+      "type": "enum",
+      "values": [
+        "fire",
+        "soulful"
+      ]
+    }
+  },
+  "default_state": {
+    "powered": "false",
+    "variant": "fire"
+  }
+}
