@@ -1,0 +1,11 @@
+target/
+.horizon/
+__pycache__/
+*.jar
+*.hmod
+*.zip
+*.exe
+*.log
+.env
+/dist/*
+!/dist/recipes.tsv
