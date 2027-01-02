@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "simulated:item/analog_transmission"
+    "model": "simulated:block/analog_transmission/item"
   }
 }

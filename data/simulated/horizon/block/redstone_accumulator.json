@@ -1,20 +1,28 @@
 {
-  "template": "minecraft:stone",
+  "template": "minecraft:heavy_core",
   "properties": {
-    "hardness": 1.5,
-    "explosion_resistance": 6.0,
+    "hardness": 0.0,
+    "explosion_resistance": 0.0,
     "occludes": false,
-    "requires_tool": false
+    "requires_tool": false,
+    "sounds": "minecraft:stone",
+    "instrument": "HARP",
+    "ignited_by_lava": false,
+    "map_color": 0,
+    "redstone_conductor": false
   },
   "state_properties": {
     "facing": {
       "type": "enum",
       "values": [
-        "east",
         "north",
+        "east",
         "south",
         "west"
       ]
+    },
+    "inverted": {
+      "type": "boolean"
     },
     "powered": {
       "type": "boolean"
@@ -24,38 +32,31 @@
     },
     "side_powered": {
       "type": "boolean"
-    },
-    "strength": {
-      "type": "enum",
-      "values": [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9",
-        "10",
-        "11",
-        "12",
-        "13",
-        "14",
-        "15"
-      ]
-    },
-    "inverted": {
-      "type": "boolean"
     }
   },
-  "default_state": {
-    "facing": "north",
-    "powered": "false",
-    "powering": "false",
-    "side_powered": "false",
-    "strength": "0",
-    "inverted": "false"
+  "shapes": {
+    "default": [
+      [
+        0,
+        0,
+        0,
+        1,
+        0.125,
+        1
+      ],
+      [
+        0.25,
+        0.125,
+        0.25,
+        0.75,
+        0.4375,
+        0.75
+      ]
+    ]
+  },
+  "components": {
+    "minecraft:item_name": {
+      "translate": "block.simulated.redstone_accumulator"
+    }
   }
 }

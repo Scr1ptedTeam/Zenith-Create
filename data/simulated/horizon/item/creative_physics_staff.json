@@ -1,3 +1,10 @@
 {
-  "template": "minecraft:paper"
+  "template": "minecraft:paper",
+  "max_stack_size": 1,
+  "rarity": "epic",
+  "components": {
+    "minecraft:item_name": {
+      "translate": "item.simulated.creative_physics_staff"
+    }
+  }
 }

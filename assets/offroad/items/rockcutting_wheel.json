@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "offroad:item/rockcutting_wheel"
+    "model": "offroad:block/rockcutting_wheel/item"
   }
 }

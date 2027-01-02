@@ -2,16 +2,17 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "rolls": 1,
       "entries": [
         {
           "type": "minecraft:item",
           "name": "offroad:rockcutting_wheel"
         }
       ],
+      "rolls": 1.0,
       "condition": {
         "type": "minecraft:survives_explosion"
       }
     }
-  ]
+  ],
+  "random_sequence": "offroad:blocks/rockcutting_wheel"
 }

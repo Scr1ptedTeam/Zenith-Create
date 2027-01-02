@@ -1,6 +1,6 @@
 id = "physblock"
 name = "Create"
-version = "0.1.10"
+version = "0.1.11"
 description = "Create 6.0.10 for Minecraft Horizon: kinetics, logistics, contraptions, trains and Ponder, with block physics from Create Aeronautics."
 authors = ["Physblock contributors", "Zenith"]
 license = "GPL-3.0-only"
@@ -12,7 +12,7 @@ capabilities = ["registries"]
 # Блоки Create, Create Simulated и Create Aeronautics (их модели и текстуры — из jar-файлов ниже,
 # в мод они не копируются).
 # NeoForge-compatible block maps: fire, oxidation, waxing.
-namespaces = ["create", "simulated", "aeronautics", "offroad", "neoforge"]
+namespaces = ["create", "simulated", "aeronautics", "offroad", "neoforge", "physblock_aeronautics"]
 
 # Optional native bridge; the machine mod remains playable without JEI.
 [dependencies]
@@ -112,6 +112,19 @@ bindings = [
     { name = "game", ty = "&Game<'_>", value = "&*self" },
     { name = "g", ty = "&horizon_client::lan::guest::Guest", value = "g" },
     { name = "gs", ty = "&GuestStation", value = "gs" },
+]
+
+# И для кафедры с книгой.
+[[native.mixin]]
+id = "body_lectern_reach"
+target = "horizon_client::game::lan_stations::Game::lan_lectern_valid"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/body_lectern_reach.rs"
+bindings = [
+    { name = "game", ty = "&Game<'_>", value = "&*self" },
+    { name = "g", ty = "&horizon_client::lan::guest::Guest", value = "g" },
+    { name = "key", ty = "(i32, i32, i32)", value = "key" },
 ]
 
 # Клиент: выброшенные предметы. Клиент сам ведёт их полёт между поправками сервера;
@@ -277,11 +290,6 @@ bindings = [
 
 # Tree Fertilizer asks the live vanilla feature graph to grow in an isolated
 # LevelAccess, not on the real map. The usual bone-meal calls are unmodified.
-[[native.module]]
-id = "tree_dream"
-file = "crates/horizon-client/src/game/modding/native_entity_refs.rs"
-name = "fnr_tree_fertilizer"
-source = "src/mixins/tree_dream.rs"
 
 [[native.mixin]]
 id = "tree_fertilizer"
@@ -513,11 +521,6 @@ kind = "HEAD"
 helper = "src/mixins/rail_edit_press_view.rs"
 bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
 # This visual modal never changes, closes, or rebuilds the native parent.
-[[native.module]]
-id = "ponder_hover_native"
-file = "crates/horizon-client/src/game.rs"
-name = "fnr_physblock_ponder_hover"
-source = "src/mixins/ponder_hover_native.rs"
 
 [[native.mixin]]
 id = "ponder_hover_tick"
@@ -804,3 +807,46 @@ target = "horizon_client::game::entity_sections::Game::entity_section_moved_id"
 kind = "RETURN"
 helper = "src/mixins/section_moved_out.rs"
 bindings = [{ name = "out", ty = "()", value = "$value" }]
+
+[[native.module]]
+id = "tree_dream"
+file = "crates/horizon-client/src/game/modding/native_entity_refs.rs"
+name = "fnr_tree_fertilizer"
+source = "src/mixins/tree_dream.rs"
+
+[[native.module]]
+id = "ponder_hover_native"
+file = "crates/horizon-client/src/game.rs"
+name = "fnr_physblock_ponder_hover"
+source = "src/mixins/ponder_hover_native.rs"
+
+# Aeronautics, compiled into the same crate so the physics callbacks share one runtime.
+[[native.mixin]]
+id = "tab_rows"
+target = "horizon_client::game::creative_screen::Game::draw_creative"
+kind = "HEAD"
+helper = "src/mixins/tab_rows.rs"
+bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
+
+# Название раздела в подсказке предмета, под именами вкладок.
+[[native.mixin]]
+id = "tab_tooltip"
+target = "horizon_client::game::creative_screen::Game::creative_tooltip_tabs"
+kind = "RETURN"
+helper = "src/mixins/tab_tooltip.rs"
+bindings = [
+    { name = "lines", ty = "Vec<(horizon_client::text::Text, u32)>", value = "$value" },
+    { name = "game", ty = "&Game<'_>", value = "&*self" },
+    { name = "stack", ty = "&ItemStack", value = "stack" },
+]
+
+# Схема: модель существа, стоящего на постройке, — когда о нём спросило окно схемы.
+[[native.mixin]]
+id = "diagram_crew"
+target = "horizon_client::game::native_block_sprites::Game::player_skin"
+kind = "HEAD"
+helper = "src/mixins/diagram_crew.rs"
+bindings = [
+    { name = "game", ty = "&Game<'_>", value = "&*self" },
+    { name = "entity", ty = "EntityRef", value = "entity" },
+]

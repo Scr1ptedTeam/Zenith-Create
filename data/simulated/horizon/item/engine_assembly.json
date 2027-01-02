@@ -1,3 +1,8 @@
 {
-  "template": "minecraft:paper"
+  "template": "minecraft:paper",
+  "components": {
+    "minecraft:item_name": {
+      "translate": "item.simulated.engine_assembly"
+    }
+  }
 }

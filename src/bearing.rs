@@ -256,7 +256,7 @@ pub(crate) const RANGE_SET: ModeSet = ModeSet {
 
 pub(crate) fn mode_set(block: &str) -> Option<&'static ModeSet> {
     Some(match block {
-        MECHANICAL | crate::aeronautics::PROP | crate::aeronautics::GYRO => &ROTATION_MODES,
+        MECHANICAL => &ROTATION_MODES,
         WINDMILL | crate::engine::ID => &WIND_MODES,
         CLOCKWORK => &CLOCK_MODES,
         PISTON | STICKY_PISTON | PULLEY => &MOVEMENT_MODES,
@@ -293,7 +293,7 @@ pub(crate) const ELEVATOR_PULLEY: &str = "create:elevator_pulley";
 fn machine_at(host: &dyn Host, level: LevelRef, pos: IVec3) -> Option<(IVec3, Mach)> {
     let s = level.block_state(host, arr_i(pos)).and_then(|b| host.block_state_string(b))?;
     let mach = match kinetics::block_of(&s) {
-        MECHANICAL | crate::aeronautics::PROP | crate::aeronautics::GYRO => Mach::Bearing { windmill: false },
+        MECHANICAL => Mach::Bearing { windmill: false },
         WINDMILL => Mach::Bearing { windmill: true },
         CLOCKWORK => Mach::Clock,
         PISTON => Mach::Piston { sticky: false },

@@ -1,10 +1,15 @@
 {
-  "template": "minecraft:stone",
+  "template": "minecraft:gold_block",
   "properties": {
-    "hardness": 1.5,
+    "hardness": 3.0,
     "explosion_resistance": 6.0,
+    "sounds": "minecraft:gold_block",
     "occludes": false,
-    "requires_tool": false
+    "requires_tool": true,
+    "instrument": "BELL",
+    "ignited_by_lava": false,
+    "map_color": 40,
+    "redstone_conductor": false
   },
   "state_properties": {
     "axis": {
@@ -15,7 +20,21 @@
       ]
     }
   },
-  "default_state": {
-    "axis": "x"
+  "shapes": {
+    "default": [
+      [
+        0,
+        0,
+        0,
+        1,
+        0.625,
+        1
+      ]
+    ]
+  },
+  "components": {
+    "minecraft:item_name": {
+      "translate": "block.simulated.gimbal_sensor"
+    }
   }
 }

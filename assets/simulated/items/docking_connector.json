@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "simulated:item/docking_connector"
+    "model": "simulated:block/docking_connector/item"
   }
 }

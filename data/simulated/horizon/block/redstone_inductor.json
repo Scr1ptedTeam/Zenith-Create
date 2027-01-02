@@ -1,17 +1,22 @@
 {
-  "template": "minecraft:stone",
+  "template": "minecraft:heavy_core",
   "properties": {
-    "hardness": 1.5,
-    "explosion_resistance": 6.0,
+    "hardness": 0.0,
+    "explosion_resistance": 0.0,
     "occludes": false,
-    "requires_tool": false
+    "requires_tool": false,
+    "sounds": "minecraft:stone",
+    "instrument": "HARP",
+    "ignited_by_lava": false,
+    "map_color": 0,
+    "redstone_conductor": false
   },
   "state_properties": {
     "facing": {
       "type": "enum",
       "values": [
-        "east",
         "north",
+        "east",
         "south",
         "west"
       ]
@@ -21,33 +26,90 @@
     },
     "powered": {
       "type": "boolean"
-    },
-    "strength": {
-      "type": "enum",
-      "values": [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9",
-        "10",
-        "11",
-        "12",
-        "13",
-        "14",
-        "15"
+    }
+  },
+  "shapes": {
+    "properties": [
+      "facing"
+    ],
+    "values": {
+      "north": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.125,
+          1.0
+        ],
+        [
+          0.25,
+          0.125,
+          0.3125,
+          0.75,
+          0.375,
+          0.6875
+        ]
+      ],
+      "east": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.125,
+          1.0
+        ],
+        [
+          0.3125,
+          0.125,
+          0.25,
+          0.6875,
+          0.375,
+          0.75
+        ]
+      ],
+      "south": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.125,
+          1.0
+        ],
+        [
+          0.25,
+          0.125,
+          0.3125,
+          0.75,
+          0.375,
+          0.6875
+        ]
+      ],
+      "west": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.125,
+          1.0
+        ],
+        [
+          0.3125,
+          0.125,
+          0.25,
+          0.6875,
+          0.375,
+          0.75
+        ]
       ]
     }
   },
-  "default_state": {
-    "facing": "north",
-    "inverted": "false",
-    "powered": "false",
-    "strength": "0"
+  "components": {
+    "minecraft:item_name": {
+      "translate": "block.simulated.redstone_inductor"
+    }
   }
 }

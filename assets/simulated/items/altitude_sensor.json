@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "simulated:item/altitude_sensor"
+    "model": "simulated:block/altitude_sensor/item"
   }
 }

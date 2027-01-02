@@ -3,31 +3,165 @@
   "properties": {
     "hardness": 1.5,
     "explosion_resistance": 6.0,
+    "sounds": "minecraft:netherite_block",
+    "requires_tool": true,
     "occludes": false,
-    "requires_tool": false
+    "instrument": "BASEDRUM",
+    "ignited_by_lava": false,
+    "map_color": 11,
+    "redstone_conductor": false
   },
   "state_properties": {
-    "extended": {
-      "type": "boolean"
-    },
     "facing": {
       "type": "enum",
       "values": [
-        "down",
-        "east",
         "north",
+        "east",
         "south",
+        "west",
         "up",
-        "west"
-      ]
+        "down"
+      ],
+      "default": "north"
     },
     "powered": {
       "type": "boolean"
+    },
+    "extended": {
+      "type": "boolean"
     }
   },
-  "default_state": {
-    "extended": "false",
-    "facing": "up",
-    "powered": "false"
+  "shapes": {
+    "properties": [
+      "facing",
+      "extended"
+    ],
+    "values": {
+      "north,false": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "north,true": [
+        [
+          0.0,
+          0.0,
+          -1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "east,false": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "east,true": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          2.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "south,false": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "south,true": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          2.0
+        ]
+      ],
+      "west,false": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "west,true": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "up,false": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "up,true": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          2.0,
+          1.0
+        ]
+      ],
+      "down,false": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "down,true": [
+        [
+          0.0,
+          -1.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "components": {
+    "minecraft:item_name": {
+      "translate": "block.simulated.docking_connector"
+    }
   }
 }

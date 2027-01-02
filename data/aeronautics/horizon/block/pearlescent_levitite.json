@@ -1,9 +1,18 @@
 {
   "template": "minecraft:stone",
   "properties": {
-    "hardness": 1.5,
-    "explosion_resistance": 6.0,
-    "occludes": false,
-    "requires_tool": false
+    "hardness": 7.0,
+    "explosion_resistance": 20.0,
+    "light": 10,
+    "sounds": "minecraft:amethyst_block",
+    "requires_tool": false,
+    "instrument": "HARP",
+    "ignited_by_lava": false,
+    "map_color": 0
+  },
+  "components": {
+    "minecraft:item_name": {
+      "translate": "block.aeronautics.pearlescent_levitite"
+    }
   }
 }

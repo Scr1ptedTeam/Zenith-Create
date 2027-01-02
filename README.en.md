@@ -1,10 +1,14 @@
-# Create
+# Create 0.1.11 · Zenith
 
-**0.1.9 · Flight** — 140 block definitions across Aeronautics, Simulated and Offroad (including the previous six), plus 97 crafting table recipes. Tested a five-sail propeller and a hollow 7×7×7 envelope lifting with a redstone-powered hot air burner in its floor. In a test world, run `/physblock assemble x1 y1 z1 x2 y2 z2` with coordinates of opposite corners. Right-click the rim of a driven bearing with an empty hand to start the rotor.
+**Zenith 2.0.17 → Horizon 26.4.1 → Catalog → Mods → Create → Install or Update**. Requires Windows x64 and a Microsoft account. Create uses a separate world directory. Back up existing worlds before opening them.
 
-**Limitations** — A registered block does not imply full behavior. Gyro stabilization, sensors, controllable engines and some interfaces are incomplete. This build uses Physblock/Rapier physics and does not load the NeoForge Sable JAR.
+Right-click and drag the throttle or steering wheel. Shift + right-click opens the typewriter key editor. Pull a physics assembly by its iron handle. Zenith belt previews and shaft selection fixes are retained.
 
-Zenith fork of [Physblock](https://github.com/peshkapeshka/physblock) 0.1.7. Install via Zenith 2.0.15 → Horizon 26.4.1 (Microsoft, Windows x64) → Catalog → Mods → Create. Uses a separate game directory. The mod ID stays `physblock`. Version 0.1.8 adds a belt particle preview, item-bound shaft selection and rollback on failed placement. [Notices](THIRD_PARTY_NOTICES.md).
+A single native Rust library uses the `physblock` mod ID and preserves the `simulated`, `aeronautics` and `offroad` block namespaces. Based on [Physblock](https://github.com/peshkapeshka/physblock/tree/c1cc4364a1152f942488392833b960dec83b1c12) + [Physblock Aeronautics](https://github.com/peshkapeshka/physblock-aeronautics/tree/1898763594b4276a5de25379352f858136f387bf).
+
+**Build** · Horizon Launcher, `native-build . --version nightly-2027-01-01-0632bb9 --trust-native-code`. [Notices](THIRD_PARTY_NOTICES.md) · [58 items](FEATURES.md) · [Differences](AERONAUTICS_DIFFERENCES.md)
+
+![Horizon 26.4.1](docs/screens/aeronautics.png)
 
 ## Upstream documentation
 

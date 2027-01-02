@@ -1,20 +1,14 @@
-# Create
+# Create 0.1.11 · Zenith
 
-**0.1.10 · Create Aeronautics** — одна вкладка для Simulated, Aeronautics и Offroad. Добавлены логика передач, два датчика, аккумулятор и индуктор. [Статус 58 основных позиций / Feature status](FEATURES.md).
+**Zenith 2.0.17 → Horizon 26.4.1 → Каталог → Моды → Create → Обновить или Установить**. Нужны Windows x64 и аккаунт Microsoft. Обычная игра и Create используют разные папки миров. Перед открытием существующего мира сделайте резервную копию.
 
-**English** · One creative tab for all three modules. This release adds transmission controls, two sensors and two redstone components. The port is incomplete. See the status table for gameplay coverage.
+Зажмите ПКМ и потяните мышью рычаг тяги или штурвал. Shift + ПКМ открывает настройки клавиш машинки. За железную ручку можно тянуть физическую сборку. Сохранены исправления предпросмотра ленты и выбора вала Zenith.
 
-**0.1.9 · Полёт** — 140 зарегистрированных блоков в Aeronautics, Simulated и Offroad (включая шесть прежних) и 97 рецептов верстака. В игре проверены подшипник с пятью парусами и подъём полой оболочки 7×7×7 с горелкой и блоком редстоуна в основании. Для воспроизведения в тестовом мире соберите оболочку командой `/physblock assemble x1 y1 z1 x2 y2 z2`, подставив координаты противоположных углов. Для запуска винта нажмите пустой рукой по краю подшипника. Подъём зависит от заполнения, давления и массы.
+Одна нативная библиотека Rust, общий ID `physblock`. Для блоков оставлены имена `simulated`, `aeronautics` и `offroad`. Исходные проекты — [Physblock](https://github.com/peshkapeshka/physblock/tree/c1cc4364a1152f942488392833b960dec83b1c12) + [Physblock Aeronautics](https://github.com/peshkapeshka/physblock-aeronautics/tree/1898763594b4276a5de25379352f858136f387bf).
 
-**Ограничения** — Реестр и модели не означают полного переноса поведения. В частности, автоматический наклон гироскопического узла, поведение датчиков, управляемые двигатели и все интерфейсы ещё не воспроизведены. Нативный мод использует физику Physblock/Rapier. Sable для NeoForge ставить в Horizon не требуется.
+**Build** · Horizon Launcher, `native-build . --version nightly-2027-01-01-0632bb9 --trust-native-code`. [Notices](THIRD_PARTY_NOTICES.md) · [58 items](FEATURES.md) · [Differences](AERONAUTICS_DIFFERENCES.md)
 
-Сборка Zenith на основе [Physblock](https://github.com/peshkapeshka/physblock) 0.1.7. Включает механизмы Create, физику и Aeronautics. Внутренний ID `physblock` сохранён для совместимости с дополнениями.
-
-**Установка** · Zenith 2.0.16 → Horizon 26.4.1 (Microsoft, Windows x64) → Каталог → Моды → Create → Установить. Запуск через обычную кнопку игры. Выключатель в «Мои файлы» возвращает обычный профиль. У новой сборки отдельные миры. Переноса старых блоков нет.
-
-**Изменения 0.1.8** · Частицы показывают путь ленты. Первый вал запоминается на предмете с учётом измерения. Сбой при размещении откатывает сегменты. Проверено в игре с промежуточным валом, который стал шкивом. Полное совпадение всех механик с Java не проверено.
-
-**Сборка из исходников** · Horizon Launcher 0.2.183, `native-build . --version nightly-2027-01-01-0632bb9 --trust-native-code` после проверки кода и установки этой Nightly. [Исходники Horizon](https://github.com/horizon-rust/horizon/tree/0632bb989214233e82dcd837950a521c15d97d02). Ресурсы пяти модов загружаются отдельно. [Лицензии](THIRD_PARTY_NOTICES.md).
+![Horizon 26.4.1](docs/screens/aeronautics.png)
 
 ## Документация исходного проекта
 

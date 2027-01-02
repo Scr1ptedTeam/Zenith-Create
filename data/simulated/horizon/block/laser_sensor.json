@@ -1,17 +1,21 @@
 {
   "template": "minecraft:stone",
   "properties": {
-    "hardness": 1.5,
-    "explosion_resistance": 6.0,
+    "hardness": 2.0,
+    "explosion_resistance": 2.0,
+    "sounds": "minecraft:oak_planks",
     "occludes": false,
-    "requires_tool": false
+    "requires_tool": false,
+    "instrument": "BASS",
+    "ignited_by_lava": true,
+    "map_color": 34
   },
   "state_properties": {
     "facing": {
       "type": "enum",
       "values": [
-        "east",
         "north",
+        "east",
         "south",
         "west"
       ]
@@ -22,15 +26,15 @@
     "target": {
       "type": "enum",
       "values": [
-        "ceiling",
         "floor",
-        "wall"
+        "wall",
+        "ceiling"
       ]
     }
   },
-  "default_state": {
-    "facing": "north",
-    "powered": "false",
-    "target": "floor"
+  "components": {
+    "minecraft:item_name": {
+      "translate": "block.simulated.laser_sensor"
+    }
   }
 }

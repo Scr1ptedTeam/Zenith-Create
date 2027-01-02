@@ -1153,6 +1153,8 @@ thread_local! {
     static PLOT_CAMERA: std::cell::Cell<Option<[f64; 3]>> = const { std::cell::Cell::new(None) };
     /// Модель блока сейчас рисуется без деталей: их рисует его блок-сущность.
     static BASE_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Модель блока сейчас рисует блок-сущность этого мода (`draw_block`).
+    static BY_ENTITY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 pub fn set_plot_camera(at: Option<[f64; 3]>) {
@@ -1166,6 +1168,26 @@ pub fn set_base_only(on: bool) {
 }
 pub fn base_only() -> bool {
     BASE_ONLY.with(|c| c.get())
+}
+
+/// `draw.block` блок-сущности: только сама модель, на месте и с поворотом рисунка. Миксин
+/// `kin_display` рисует через ту же функцию игры блоки тел и иначе добавил бы к ней детали
+/// (вторую ручку рукоятки) и сдвинул её на место тела.
+pub(crate) fn draw_block(draw: &mut dyn mod_api::BlockEntityDrawContext, block: mod_api::BlockKey, properties: &[(&str, &str)]) -> bool {
+    struct Back(bool);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            BY_ENTITY.set(self.0);
+        }
+    }
+    let _back = Back(BY_ENTITY.replace(true));
+    draw.block(block, properties)
+}
+
+/// Рисует ли модель блока сейчас блок-сущность: наша (`draw_block`) или любая на теле. Её
+/// рисунок — в координатах блока, место тела добавит миксин отрисовки тел.
+pub fn drawn_by_entity() -> bool {
+    BY_ENTITY.get() || plot_camera().is_some()
 }
 
 /// Вагон ли тело.
@@ -1946,6 +1968,20 @@ pub fn frame_turn(frame_ticks: f64) -> [f64; 2] {
 /// `reach`, расстояние до ванильной цели `vanilla` (None — промах). Истина — тело ближе,
 /// и ванильную цель надо отбросить.
 pub fn pick_blocked(origin: [f64; 3], dir: [f64; 3], reach: f64, vanilla: Option<f64>) -> bool {
+    pick_blocked_at(origin, dir, reach, vanilla, f64::from(crate::look::camera().1))
+}
+
+/// Глаза в кадре. Игра отдаёт глаза на конец тика, а тело под прицелом берётся там, где оно
+/// нарисовано, — на доле `partial` между тиками. На летящей постройке эти моменты расходились
+/// до целого хода за тик: рамку игрок видел на рукоятке, а луч у её края уходил мимо.
+/// `position` и `previous` — ступни на конец и на начало тика.
+pub fn frame_eye(eye: [f64; 3], position: [f64; 3], previous: [f64; 3], partial: f64) -> [f64; 3] {
+    let back = 1.0 - partial.clamp(0.0, 1.0);
+    std::array::from_fn(|i| eye[i] + (previous[i] - position[i]) * back)
+}
+
+/// `pick_blocked` для кадра на доле `partial`; `origin` — глаза в том же кадре (`frame_eye`).
+pub fn pick_blocked_at(origin: [f64; 3], dir: [f64; 3], reach: f64, vanilla: Option<f64>, partial: f64) -> bool {
     let o = DVec3::from_array(origin);
     let d = DVec3::from_array(dir).normalize_or_zero();
     with(|st| {
@@ -1955,7 +1991,6 @@ pub fn pick_blocked(origin: [f64; 3], dir: [f64; 3], reach: f64, vanilla: Option
         // Луч — по позе тела в кадре (между прошлым и этим тиком), то есть по тому, что
         // игрок видит. По последней позе сервера движущееся тело стоит на долю тика впереди
         // своей картинки, и прицел попадал в соседнюю клетку: блок ставился не туда.
-        let partial = f64::from(crate::look::camera().1);
         for (id, b) in &st.bodies {
             let Some(pose) = frame_pose_of(b, partial) else { continue };
             let pose = &pose;
@@ -2239,6 +2274,45 @@ mod tests {
         assert_eq!(x(), 5.0);
         with(advance_poses);
         assert_eq!(x(), 6.0);
+        clear();
+    }
+
+    /// Летящая постройка везёт игрока, и он целится в самый край рукоятки: луч попадает в неё
+    /// в каждом кадре так же, как на стоящей. По глазам на конец тика он уходил мимо.
+    #[test]
+    fn rider_aims_at_the_edge_of_a_crank_like_on_a_standing_build() {
+        let _g = tests_lock();
+        clear();
+        let mut msg = slab_msg();
+        // Рукоятка под потолком (`facing=down`): диск высотой с 0.5 до 0.8125 блока.
+        let disc = NetBox { x0: 0.0625, y0: 0.5, z0: 0.0625, x1: 0.9375, y1: 0.8125, z1: 0.9375 };
+        msg.cells.push(NetCell { train_edit: false, x: 1, y: 2, z: 0, boxes: vec![disc.clone()], outline: vec![disc] });
+        on_shape(msg);
+        let sync = |y: f64| on_sync(SyncMsg { seat: None, dim: "test".into(), train_control: None, reset: false, removed: vec![], poses: vec![pose_msg(0.0, y)] });
+        sync(64.0);
+        let mut feet = [1.5, 65.0, 2.5];
+        let _ = carry(feet, [0.0; 3], true, false);
+        let crank = IVec3::new(1, 2, 0);
+        let mut y = 64.0;
+        for step in [0.0, 0.25, 0.25, -0.25, -0.25, 0.05, -0.05] {
+            y += step;
+            sync(y);
+            let old = feet;
+            if let Some(n) = carry(feet, [0.0; 3], true, false) {
+                feet = n;
+            }
+            assert!((feet[1] - y - 1.0).abs() < 1e-6, "игрок едет с постройкой: {feet:?}, {y}");
+            let eye = [feet[0], feet[1] + 1.62, feet[2]];
+            for partial in [0.0, 0.3, 0.7, 1.0] {
+                let seen = frame_eye(eye, feet, old, partial);
+                // Взгляд — на переднюю грань диска, чуть выше и чуть ниже его нижнего края.
+                for (at, hits) in [(2.505, true), (2.495, false), (2.807, true)] {
+                    let dir = [0.0, at - 2.62, 0.9375 - 2.5];
+                    pick_blocked_at(seen, dir, 4.5, None, partial);
+                    assert_eq!(aimed().is_some_and(|h| h.cell == crank), hits, "ход {step}, доля {partial}, высота {at}");
+                }
+            }
+        }
         clear();
     }
 

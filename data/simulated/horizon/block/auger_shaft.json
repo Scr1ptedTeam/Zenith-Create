@@ -1,10 +1,15 @@
 {
-  "template": "minecraft:stone",
+  "template": "minecraft:gold_block",
   "properties": {
-    "hardness": 1.5,
+    "hardness": 3.0,
     "explosion_resistance": 6.0,
+    "sounds": "minecraft:netherite_block",
+    "requires_tool": true,
     "occludes": false,
-    "requires_tool": false
+    "instrument": "BELL",
+    "ignited_by_lava": false,
+    "map_color": 30,
+    "redstone_conductor": false
   },
   "state_properties": {
     "axis": {
@@ -13,13 +18,18 @@
         "x",
         "y",
         "z"
-      ]
+      ],
+      "default": "y"
     },
-    "down": {
-      "type": "boolean"
-    },
-    "east": {
-      "type": "boolean"
+    "section": {
+      "type": "enum",
+      "values": [
+        "front",
+        "middle",
+        "end",
+        "single"
+      ],
+      "default": "single"
     },
     "encased": {
       "type": "boolean"
@@ -27,33 +37,322 @@
     "north": {
       "type": "boolean"
     },
-    "section": {
-      "type": "enum",
-      "values": [
-        "end",
-        "front",
-        "single"
-      ]
+    "east": {
+      "type": "boolean"
     },
     "south": {
+      "type": "boolean"
+    },
+    "west": {
       "type": "boolean"
     },
     "up": {
       "type": "boolean"
     },
-    "west": {
+    "down": {
       "type": "boolean"
     }
   },
-  "default_state": {
-    "axis": "y",
-    "down": "false",
-    "east": "false",
-    "encased": "false",
-    "north": "false",
-    "section": "end",
-    "south": "false",
-    "up": "false",
-    "west": "false"
+  "shapes": {
+    "properties": [
+      "axis",
+      "section",
+      "encased"
+    ],
+    "values": {
+      "x,front,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "x,front,false": [
+        [
+          0.0,
+          0.0625,
+          0.0625,
+          1.0,
+          0.9375,
+          0.9375
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.125,
+          1.0,
+          1.0
+        ]
+      ],
+      "x,middle,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "x,middle,false": [
+        [
+          0.0,
+          0.0625,
+          0.0625,
+          1.0,
+          0.9375,
+          0.9375
+        ]
+      ],
+      "x,end,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "x,end,false": [
+        [
+          0.0,
+          0.0625,
+          0.0625,
+          1.0,
+          0.9375,
+          0.9375
+        ],
+        [
+          0.875,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "x,single,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "x,single,false": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "y,front,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "y,front,false": [
+        [
+          0.0625,
+          0.0,
+          0.0625,
+          0.9375,
+          1.0,
+          0.9375
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.125,
+          1.0
+        ]
+      ],
+      "y,middle,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "y,middle,false": [
+        [
+          0.0625,
+          0.0,
+          0.0625,
+          0.9375,
+          1.0,
+          0.9375
+        ]
+      ],
+      "y,end,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "y,end,false": [
+        [
+          0.0625,
+          0.0,
+          0.0625,
+          0.9375,
+          1.0,
+          0.9375
+        ],
+        [
+          0.0,
+          0.875,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "y,single,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "y,single,false": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "z,front,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "z,front,false": [
+        [
+          0.0625,
+          0.0625,
+          0.0,
+          0.9375,
+          0.9375,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.125
+        ]
+      ],
+      "z,middle,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "z,middle,false": [
+        [
+          0.0625,
+          0.0625,
+          0.0,
+          0.9375,
+          0.9375,
+          1.0
+        ]
+      ],
+      "z,end,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "z,end,false": [
+        [
+          0.0625,
+          0.0625,
+          0.0,
+          0.9375,
+          0.9375,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.875,
+          1.0,
+          1.0,
+          1.0
+        ]
+      ],
+      "z,single,true": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "z,single,false": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ]
+    }
+  },
+  "components": {
+    "minecraft:item_name": {
+      "translate": "block.simulated.auger_shaft"
+    }
   }
 }

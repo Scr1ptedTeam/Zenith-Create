@@ -244,10 +244,6 @@ pub(crate) fn placement(level: &dyn mod_api::LevelHost, e: &mut mod_api::StateFo
             };
             level.block_state_id(&format!("create:gearbox[axis={}]", AXES[axis])).map(Some)
         }
-        id if id.ends_with("_envelope_encased_shaft") || id.ends_with("_symmetric_sail") => {
-            let axis = kinetics::axis_sign(face_vec(c.face)).0;
-            level.block_state_id(&plotsrv::with_prop(&name, "axis", AXES[axis])).map(Some)
-        }
         "create:shaft" | "create:powered_shaft" | "create:flywheel" | "create:crushing_wheel" => {
             let axis = pillar_axis(placement_look(c.yaw, c.pitch), face_vec(c.face),
                 preferred_facing(&shaft_toward), c.sneaking);
@@ -258,7 +254,7 @@ pub(crate) fn placement(level: &dyn mod_api::LevelHost, e: &mut mod_api::StateFo
             }
             level.block_state_id(&state).map(Some)
         }
-        "create:creative_motor" | "create:mechanical_bearing" | crate::aeronautics::PROP | crate::aeronautics::GYRO
+        "create:creative_motor" | "create:mechanical_bearing"
         | "create:windmill_bearing" | "create:clockwork_bearing" | "create:mechanical_drill" => {
             let facing = directed_placement(placement_look(c.yaw, c.pitch),
                 preferred_facing(&shaft_toward), c.sneaking, kinetics::block_of(&name) == "create:creative_motor");
@@ -799,7 +795,7 @@ fn wrenchable(block: &str) -> bool {
             | "create:andesite_casing"
             | "create:copper_casing"
             | "create:brass_casing"
-            | "create:mechanical_bearing" | crate::aeronautics::PROP | crate::aeronautics::GYRO
+            | "create:mechanical_bearing"
             | "create:linear_chassis"
             | "create:secondary_linear_chassis"
             | "create:radial_chassis"

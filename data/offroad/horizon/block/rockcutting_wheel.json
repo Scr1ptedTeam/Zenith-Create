@@ -1,29 +1,46 @@
 {
-  "template": "minecraft:stone",
+  "template": "minecraft:gold_block",
   "properties": {
-    "hardness": 1.5,
+    "hardness": 3.0,
     "explosion_resistance": 6.0,
+    "sounds": "minecraft:netherite_block",
+    "requires_tool": true,
     "occludes": false,
-    "requires_tool": false
+    "instrument": "BELL",
+    "ignited_by_lava": false,
+    "map_color": 21
   },
   "state_properties": {
-    "axis_along_first": {
-      "type": "boolean"
-    },
     "facing": {
       "type": "enum",
       "values": [
         "down",
-        "east",
+        "up",
         "north",
         "south",
-        "up",
-        "west"
+        "west",
+        "east"
       ]
+    },
+    "axis_along_first": {
+      "type": "boolean"
     }
   },
-  "default_state": {
-    "axis_along_first": "false",
-    "facing": "up"
+  "shapes": {
+    "default": [
+      [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    ]
+  },
+  "components": {
+    "minecraft:item_name": {
+      "translate": "block.offroad.rockcutting_wheel"
+    }
   }
 }

@@ -2,16 +2,17 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "rolls": 1,
       "entries": [
         {
           "type": "minecraft:item",
           "name": "simulated:yellow_handle"
         }
       ],
+      "rolls": 1.0,
       "condition": {
         "type": "minecraft:survives_explosion"
       }
     }
-  ]
+  ],
+  "random_sequence": "physblock_aeronautics:blocks/yellow_handle"
 }

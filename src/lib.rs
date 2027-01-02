@@ -121,8 +121,6 @@ mod transport;
 pub mod mounted;
 mod openpipe;
 mod propellers;
-mod aeronautics;
-mod simulated;
 mod deployer;
 mod sawing;
 mod vault;
@@ -164,6 +162,7 @@ mod fluids;
 mod pipes;
 mod hose;
 mod valve;
+mod crank;
 mod pfi;
 mod stabil;
 mod steam;
@@ -187,6 +186,7 @@ pub mod create_outlines;
 pub mod exception;
 mod levitation;
 pub mod mech;
+pub mod flight;
 mod package;
 mod packager;
 mod repackager;
@@ -384,7 +384,6 @@ struct Debris {
 
 /// Физика одного измерения.
 struct LevelWorld {
-    balloons: aeronautics::Balloons,
     scene: Scene,
     subs: HashMap<u64, SubLevel>,
     /// uid display-сущности, которую ещё надо найти -> (тело, тик запроса).
@@ -423,7 +422,6 @@ impl LevelWorld {
     }
     fn new() -> Self {
         Self {
-            balloons: Default::default(),
             scene: Scene::new(),
             subs: HashMap::new(),
             pending: HashMap::new(),
@@ -1445,7 +1443,6 @@ fn tick_world(host: &mut dyn ServerHost, dim: &str, level: LevelRef, st: &mut St
         }
     }
 
-    aeronautics::lift(&*host, world, level, dim);
     let floating: HashMap<u64, Vec<(levitation::Floating, Vec<IVec3>)>> =
         world.subs.iter().map(|(id, sub)| (*id, floating_cells(&*host, sub))).filter(|(_, c)| !c.is_empty()).collect();
 
@@ -3382,7 +3379,11 @@ fn run_action_inner(host: &mut dyn ServerHost, st: &mut State, player: PlayerRef
                 }
                 return;
             }
+            // Рукоятку и ручку вентиля ключ без Shift крутит, как в мире: клик забирает блок.
+            let turns = wrench
+                && target.and_then(|t| host.block_state_string(t)).is_some_and(|s| crank::takes(&s, &held_id, sneaking) || valve::handle_takes(&s, &held_id, sneaking));
             if wrench
+                && !turns
                 && let Some(base) = world.subs.get(&id).filter(|s| s.plot_ready).and_then(|s| s.plot)
                 && let Some(level) = level_of(&*host, &dim)
             {
@@ -3516,6 +3517,11 @@ fn aim_from(host:&mut dyn ClientHost, reach:f64, mining:bool, input:bool) -> Opt
     let aim = (|| {
         let entity = host.camera_entity()?;
         let eye = entity.eye_position(&*host)?;
+        // Глаза — в том же кадре, что и тела (`pick_blocked`).
+        let eye = match (entity.position(&*host), entity.previous_position(&*host)) {
+            (Some(now), Some(old)) => client::frame_eye(eye, now, old, f64::from(look::camera().1)),
+            _ => eye,
+        };
         // Horizon's RenderFrame camera is from the latest PRESENTED frame.
         // After a quick change of aim it can lag a click by another cell, and
         // in rear/front third person it is not the player's interaction ray.
@@ -3697,6 +3703,62 @@ fn predict_use(host: &dyn ClientHost, hit: &client::AimHit) -> Option<i64> {
 
 #[mod_api::horizon_mod]
 impl Hooks for Mod {
+    fn modify_default_components(&self, _unused: &dyn mod_api::DataLoadContext, e: &mut mod_api::ModifyDefaultComponentsEvent<'_>) {
+        flight::Mod.modify_default_components(_unused, e)
+    }
+
+    fn block_animate_tick(&self, host: &mut dyn mod_api::ClientHost, e: &mut mod_api::BlockAnimateTickEvent<'_>) {
+        flight::Mod.block_animate_tick(host, e)
+    }
+
+    fn client_player_logging_out(&self, _host: &mut dyn mod_api::ClientHost, _unused: &mut mod_api::ClientPlayerLoggingOutEvent) {
+        flight::Mod.client_player_logging_out(_host, _unused)
+    }
+
+    fn living_model_posed(&self, _unused: &dyn mod_api::LoopContext, e: &mut mod_api::LivingModelPosedEvent<'_>) {
+        flight::Mod.living_model_posed(_unused, e)
+    }
+
+    fn music(&self, host: &dyn mod_api::ClientHost, e: &mut mod_api::MusicEvent<'_>) {
+        flight::Mod.music(host, e)
+    }
+
+    fn edit_creative_mode_tab_contents(&self, host: &dyn mod_api::Host, e: &mut mod_api::EditCreativeModeTabContentsEvent<'_>) {
+        flight::Mod.edit_creative_mode_tab_contents(host, e)
+    }
+
+    fn screen_mouse_moved_pre(&self, host: &dyn mod_api::ClientHost, e: &mut mod_api::ScreenMouseMovedPreEvent<'_>) -> mod_api::Flow {
+        flight::Mod.screen_mouse_moved_pre(host, e)
+    }
+
+    fn input_key(&self, host: &mut dyn mod_api::ClientHost, e: &mut mod_api::InputKeyEvent<'_>) {
+        flight::Mod.input_key(host, e)
+    }
+
+    fn key_mapping_pre(&self, _unused: &mut dyn mod_api::ClientHost, e: &mut mod_api::KeyMappingPreEvent<'_>) -> mod_api::Flow {
+        flight::Mod.key_mapping_pre(_unused, e)
+    }
+
+    fn screen_opening(&self, _unused: &dyn mod_api::ClientHost, e: &mut mod_api::ScreenOpeningEvent<'_>) -> Option<mod_api::ScreenOpening> {
+        flight::Mod.screen_opening(_unused, e)
+    }
+
+    fn client_click_input(&self, host: &mut dyn mod_api::ClientHost, e: &mut mod_api::ClientClickInputEvent) -> Option<mod_api::ClickInput> {
+        flight::Mod.client_click_input(host, e)
+    }
+
+    fn play_sound(&self, _unused: &dyn mod_api::LoopContext, e: &mut mod_api::PlaySoundEvent<'_>) {
+        flight::Mod.play_sound(_unused, e)
+    }
+
+    fn register_face_sprite_pickers(&self, _cx: &RegistrationContext, e: &mut mod_api::RegisterFaceSpritePickersEvent<'_>) {
+        flight::Mod.register_face_sprite_pickers(_cx, e)
+    }
+
+    fn fluid_tick(&self, _level: &dyn mod_api::LevelHost, e: &mut mod_api::FluidTickEvent<'_>) -> mod_api::Flow {
+        flight::Mod.fluid_tick(_level, e)
+    }
+
     // Register the original Create sheets as runtime regions, not bundled images.
     fn register_texture_atlases(&self, _: &mod_api::RegistrationContext, event: &mut mod_api::RegisterTextureAtlasesEvent<'_>) {
         let id = mod_api::Identifier::parse("physblock:create_ctm").expect("literal atlas ID");
@@ -3713,12 +3775,11 @@ impl Hooks for Mod {
         register_payloads(r);
         toolbelt::register(r);
         wrenchmenu::register(r);
-        aeronautics::register(r);
-        simulated::register(r);
         create::register(r);
         cfg::register(r);
         material_fluids::register(r);
         material_special_recipes::register(r);
+        flight::Mod.register(r, _cx);
     }
 
     fn data_map_types(&self, _host: &mut dyn ServerHost, event: &mut mod_api::DataMapTypesEvent<'_>) {
@@ -3761,12 +3822,16 @@ impl Hooks for Mod {
     }
 
     fn register_render_pipelines(&self, _cx: &RegistrationContext, event: &mut mod_api::RegisterRenderPipelinesEvent<'_>) {
+        flight::Mod.register_render_pipelines(_cx, event);
+
         railway::ground_hints::register(event);
         chassisrange::register(event);
         createui::ghost::register(event);
     }
 
     fn client_setup(&self, host: &mut dyn ClientHost, _event: &mut mod_api::ClientSetupEvent) {
+        flight::Mod.client_setup(host, _event);
+
         create::resolve_models(&*host);
         ponder::library::reload(&*host);
         ponder::show::bake(&*host);
@@ -3779,6 +3844,8 @@ impl Hooks for Mod {
     }
 
     fn client_resources_reloaded(&self, host: &mut dyn ClientHost, _event: &mut mod_api::ClientResourcesReloadedEvent) {
+        flight::Mod.client_resources_reloaded(host, _event);
+
         create::resolve_models(&*host);
         ponder::library::reload(&*host);
         ponder::show::bake(&*host);
@@ -3812,6 +3879,8 @@ impl Hooks for Mod {
     }
 
     fn render_hand(&self, host: &dyn ClientHost, event: &mut mod_api::RenderHandEvent<'_, '_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.render_hand(host, event) { return Flow::Cancel; }
+
         // Before any Create replacement geometry, including the open off hand.
         if ponder::replaces_player_view(host) {
             return Flow::Cancel;
@@ -3833,6 +3902,8 @@ impl Hooks for Mod {
     }
 
     fn movement_input(&self, _host: &dyn ClientHost, e: &mut mod_api::MovementInputEvent) {
+        flight::Mod.movement_input(_host, e);
+
         railway::train::controls::input(_host,e);
         controller::movement_input(e);
         diving::movement_input(e);
@@ -3852,6 +3923,8 @@ impl Hooks for Mod {
     }
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _event: &mut ClientTickPostEvent) {
+        flight::Mod.client_tick_post(host, _event);
+
         ponder::tick(host);
         cfg::source::tick(host);
         cfg::ui::tick(host);
@@ -3944,6 +4017,8 @@ impl Hooks for Mod {
 
     /// `RenderGuiEvent.Post`: подсказки Create — поверх HUD, но под окнами. Под F1 не зовётся.
     fn render_gui_post(&self, host: &dyn ClientHost, e: &mut mod_api::RenderGuiPostEvent<'_>) {
+        flight::Mod.render_gui_post(host, e);
+
         // Only Create's in-world foreground HUD; Ponder has its own screen pass.
         if ponder::replaces_player_view(host) {
             return;
@@ -3971,12 +4046,16 @@ impl Hooks for Mod {
     }
 
     fn render_tooltip_gather_components(&self, h: &dyn ClientHost, e: &mut mod_api::RenderTooltipGatherComponentsEvent<'_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.render_tooltip_gather_components(h, e) { return Flow::Cancel; }
+
         item_tips::gather(h, e);
         ponder_hover::tooltip(h, e);
         Flow::Continue
     }
 
     fn submit_custom_geometry(&self, host: &dyn ClientHost, e: &mut mod_api::SubmitCustomGeometryEvent<'_>) {
+        flight::Mod.submit_custom_geometry(host, e);
+
         createui::draw_world(host, &mut *e.draw, e.view.camera, e.view.game_time, e.view.partial_tick);
         cart::visual::render(host, &mut *e.draw, e.view.camera, e.view.partial_tick);
         railway::train::visual::render(host,&mut *e.draw,e.view.camera,e.view.partial_tick);
@@ -3988,6 +4067,8 @@ impl Hooks for Mod {
 
     // Свои окна — до `screen_render_post`: там поверх них рисует JEI.
     fn screen_render_foreground(&self, host: &dyn ClientHost, e: &mut mod_api::ScreenRenderForegroundEvent<'_>) {
+        flight::Mod.screen_render_foreground(host, e);
+
         if host.mod_screen() == Some(createui::MOD_ID) {
             draw_screens(host, &mut *e.draw, e.screen);
             jei::frame(host, e.draw.size(), e.screen.mouse);
@@ -4007,6 +4088,8 @@ impl Hooks for Mod {
     }
 
     fn screen_render_post(&self, host: &dyn ClientHost, e: &mut mod_api::ScreenRenderPostEvent<'_>) {
+        flight::Mod.screen_render_post(host, e);
+
         if host.mod_screen() == Some(createui::MOD_ID) {
             return;
         }
@@ -4021,6 +4104,8 @@ impl Hooks for Mod {
     }
 
     fn screen_mouse_button_released_pre(&self, host: &dyn ClientHost, e: &mut mod_api::ScreenMouseButtonReleasedPreEvent<'_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.screen_mouse_button_released_pre(host, e) { return Flow::Cancel; }
+
         if jei::released() { return Flow::Continue; }
         if cfg::ui::mouse(host, e.screen.mouse, e.button, true) { return Flow::Cancel; }
         if stockticker::mouse_released(host, e.button, e.screen.mouse) {
@@ -4036,6 +4121,8 @@ impl Hooks for Mod {
     }
 
     fn screen_mouse_button_pressed_pre(&self, host: &dyn ClientHost, e: &mut mod_api::ScreenMouseButtonPressedPreEvent<'_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.screen_mouse_button_pressed_pre(host, e) { return Flow::Cancel; }
+
         if jei::takes_mouse(host, e.screen.mouse) { return Flow::Continue; }
         if cfg::ui::mouse(host, e.screen.mouse, e.button, false) || ponder::mouse(host, e.screen.mouse, e.button) { return Flow::Cancel; }
         if blueprint::mouse(e.screen.mouse,e.button){return Flow::Cancel;}
@@ -4057,14 +4144,20 @@ impl Hooks for Mod {
     }
 
     fn player_turn(&self, host: &dyn ClientHost, event: &mut mod_api::PlayerTurnEvent) -> Flow {
+        if let Flow::Cancel = flight::Mod.player_turn(host, event) { return Flow::Cancel; }
+
         if assembler::client::turn(host, event.yo) || api::hold::turn(host, event.xo, event.yo) { Flow::Cancel } else { Flow::Continue }
     }
 
     fn mouse_scrolling(&self, host: &mut dyn ClientHost, e: &mut mod_api::MouseScrollingEvent) -> Flow {
+        if let Flow::Cancel = flight::Mod.mouse_scrolling(host, e) { return Flow::Cancel; }
+
         if api::hold::scroll(host, e.scroll[1]) || railway::train::hud::scroll(host,e.scroll[1]) || honey::client::scroll(host, e.scroll[1], e.modifiers) || schematic_ui::scroll(host,e) || controls::scroll(host, e.scroll[1]) { Flow::Cancel } else { Flow::Continue }
     }
 
     fn screen_mouse_scrolled_pre(&self, host: &dyn ClientHost, e: &mut mod_api::ScreenMouseScrolledPreEvent<'_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.screen_mouse_scrolled_pre(host, e) { return Flow::Cancel; }
+
         if jei::takes_mouse(host, e.screen.mouse) { return Flow::Continue; }
         if cfg::ui::scroll(host, e.screen.mouse, e.scroll[1]) || schematic_ui::screen_scroll(e){return Flow::Cancel;}
         if wrenchmenu::scroll(host,e.scroll[1]) || toolbelt::ui::scroll(host,e.screen,e.scroll[1]) || factory_ui::scroll(host, e.screen.mouse, e.scroll[1]) || displaylink::scroll(host, e.screen.mouse, e.scroll[1]) {
@@ -4089,6 +4182,8 @@ impl Hooks for Mod {
     }
 
     fn screen_key_pressed_pre(&self, host: &dyn ClientHost, e: &mut mod_api::ScreenKeyPressedPreEvent<'_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.screen_key_pressed_pre(host, e) { return Flow::Cancel; }
+
         if jei::takes_keys() { return Flow::Continue; }
         if cfg::ui::key(host, e.key, e.modifiers) || ponder::key(host, e.key) { return Flow::Cancel; }
         if toolbelt::ui::key(host,e.screen) || frogport::key_pressed(e.screen, e.key) {
@@ -4129,6 +4224,8 @@ impl Hooks for Mod {
     }
 
     fn living_breathe(&self, host: &mut dyn ServerHost, event: &mut mod_api::LivingBreatheEvent) {
+        flight::Mod.living_breathe(host, event);
+
         diving::breathe(&*host, event);
     }
 
@@ -4169,6 +4266,8 @@ impl Hooks for Mod {
     }
 
     fn register_fluid_models(&self, _cx:&RegistrationContext,event:&mut mod_api::RegisterFluidModelsEvent<'_>) {
+        flight::Mod.register_fluid_models(_cx, event);
+
         material_fluids::models(event);
     }
 
@@ -4187,6 +4286,8 @@ impl Hooks for Mod {
     }
 
     fn entity_tick_pre(&self, host: &mut dyn ServerHost, event: &mut mod_api::EntityTickPreEvent<'_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.entity_tick_pre(host, event) { return Flow::Cancel; }
+
         diving::mob_tick_pre(host, event.entity);
         cardboard::mob_tick(host, event.entity);
         Flow::Continue
@@ -4209,6 +4310,8 @@ impl Hooks for Mod {
     }
 
     fn register_particle_providers(&self, _cx: &RegistrationContext, e: &mut mod_api::RegisterParticleProvidersEvent<'_>) {
+        flight::Mod.register_particle_providers(_cx, e);
+
         stocklink::register_particles(e);
         potato::register_particles(e);
         api::airflow::register_particles(e);
@@ -4242,6 +4345,8 @@ impl Hooks for Mod {
     }
 
     fn get_arm_pose(&self, _host: &dyn ClientHost, e: &mut mod_api::GetArmPoseEvent<'_>) -> Option<mod_api::ArmPose> {
+        if let Some(value) = flight::Mod.get_arm_pose(_host, e) { return Some(value); }
+
         if let Some(p) = potato::arm_pose(_host, e) {
             return Some(p);
         }
@@ -4253,6 +4358,8 @@ impl Hooks for Mod {
     }
 
     fn screen_char_typed_pre(&self, _host: &dyn ClientHost, e: &mut mod_api::ScreenCharTypedPreEvent<'_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.screen_char_typed_pre(_host, e) { return Flow::Cancel; }
+
         if jei::takes_keys() { return Flow::Continue; }
         if cfg::ui::char_typed(_host, e.c) || schematic_ui::char_typed(e.c) || clipboard_ui::char_typed(_host,e.c) || filterui::char_typed(_host, e.c) { return Flow::Cancel; }
         if railway::operations::schedule::ui::typed(_host,e.c) || elevator_ui::typed(_host,e.c) || railway::station::ui::typed(e.c) || factory_ui::char_typed(_host, e.c) || displaylink::char_typed(_host, e.c) {
@@ -4333,6 +4440,8 @@ impl Hooks for Mod {
         toolbelt::unload(e.dimension,Some(e.chunk));
     }
     fn level_unload(&self, _host:&mut dyn ServerHost, event:&mut mod_api::LevelUnloadEvent<'_>) {
+        flight::Mod.level_unload(_host, event);
+
         cart::coupling::unload(event.dimension);
         railway::network::unload(event.dimension);
         if event.dimension=="minecraft:overworld" { railway::portal::clear(); }
@@ -4520,6 +4629,8 @@ impl Hooks for Mod {
     }
 
     fn block_changed(&self, _level: &dyn mod_api::LevelHost, event: &mut mod_api::BlockChangedEvent) {
+        flight::Mod.block_changed(_level, event);
+
         girders::changed(_level, event);
         scaffold::changed(_level, event);
         chute::changed(_level, event);
@@ -4690,7 +4801,9 @@ impl Hooks for Mod {
         Flow::Cancel
     }
 
-    fn level_tick_post(&self, host: HostSide, event: &mut mod_api::LevelTickPostEvent) {
+    fn level_tick_post(&self, mut host: HostSide, event: &mut mod_api::LevelTickPostEvent) {
+        flight::Mod.level_tick_post(host.reborrow(), event);
+
         let HostSide::Server(host) = host else { return };
         // Редстоун Create: обновления перед диодами, опора, тики после установки.
         burner::settle(host);
@@ -4725,6 +4838,8 @@ impl Hooks for Mod {
     }
 
     fn block_drops(&self, l:&dyn mod_api::LevelHost, e:&mut mod_api::BlockDropsEvent<'_>)->Flow{
+        if let Flow::Cancel = flight::Mod.block_drops(l, e) { return Flow::Cancel; }
+
         railway::drops(l,e); Flow::Continue
     }
 
@@ -4746,11 +4861,15 @@ impl Hooks for Mod {
     }
 
     fn register_special_model_renderer(&self, _cx: &RegistrationContext, event: &mut mod_api::RegisterSpecialModelRendererEvent<'_>) {
+        flight::Mod.register_special_model_renderer(_cx, event);
+
         extendo::register_renderer(event);
         potato::register_renderer(event);
     }
 
-    fn level_tick_pre(&self, host: HostSide, event: &mut LevelTickPreEvent) {
+    fn level_tick_pre(&self, mut host: HostSide, event: &mut LevelTickPreEvent) {
+        flight::Mod.level_tick_pre(host.reborrow(), event);
+
         let HostSide::Server(host) = host else { return };
         if level_of(&*host, "minecraft:overworld") == Some(event.level) {
         }
@@ -4931,10 +5050,14 @@ impl Hooks for Mod {
     }
 
     fn entity_tick_listened(&self, _host: &mut dyn ServerHost, event: &mut mod_api::EntityTickListenedEvent) {
+        flight::Mod.entity_tick_listened(_host, event);
+
         event.listened = true;
     }
 
     fn entity_tick_post(&self, host: &mut dyn ServerHost, event: &mut mod_api::EntityTickPostEvent<'_>) {
+        flight::Mod.entity_tick_post(host, event);
+
         if event.kind==blueprint::ID{if let Some(e)=host.entity(event.entity){blueprint::entity_tick(host,e);}return;}
         diving::mob_tick_post(host, event.entity);
         if event.kind == pkgentity::KIND {
@@ -4944,6 +5067,8 @@ impl Hooks for Mod {
     }
 
     fn entity_join_level(&self, host: &mut dyn ServerHost, event: &mut mod_api::EntityJoinLevelEvent<'_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.entity_join_level(host, event) { return Flow::Cancel; }
+
         burner::track(host, event.entity, event.kind);
         potato::join_level(host, event);
         pkgentity::join_level(host, event)
@@ -4989,6 +5114,8 @@ impl Hooks for Mod {
     }
 
     fn right_click_block(&self, mut host: HostSide, event: &mut RightClickBlockEvent<'_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.right_click_block(host.reborrow(), event) { return Flow::Cancel; }
+
         if clipboard::copy_block(&mut host,event.click) {*event.cancellation_result=mod_api::InteractionResult::Success;return Flow::Cancel;}
         if let Some(result) = super_glue::click(&mut host, *event.click) {
             *event.cancellation_result = result;
@@ -5020,7 +5147,9 @@ impl Hooks for Mod {
         Flow::Continue
     }
 
-    fn right_click_item(&self, host: HostSide, event: &mut RightClickItemEvent<'_>) -> Flow {
+    fn right_click_item(&self, mut host: HostSide, event: &mut RightClickItemEvent<'_>) -> Flow {
+        if let Flow::Cancel = flight::Mod.right_click_item(host.reborrow(), event) { return Flow::Cancel; }
+
         let HostSide::Server(host) = host else { return Flow::Continue };
         let held=event.click.stack.item().id(&*host);
         if held == super_glue::ID {

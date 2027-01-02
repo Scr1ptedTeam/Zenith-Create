@@ -505,7 +505,7 @@ pub fn parse(state: &str) -> Option<Node> {
         "create:water_wheel" => Kind::WaterWheel { large: false },
         "create:large_water_wheel" => Kind::WaterWheel { large: true },
         "create:mechanical_press" => Kind::Press,
-        "create:mechanical_bearing" | crate::aeronautics::PROP | crate::aeronautics::GYRO => Kind::Bearing { windmill: false },
+        "create:mechanical_bearing" => Kind::Bearing { windmill: false },
         "create:windmill_bearing" => Kind::Bearing { windmill: true },
         "create:clockwork_bearing" => Kind::Clock,
         "create:mechanical_piston" | "create:sticky_mechanical_piston" => Kind::Piston {
@@ -533,7 +533,6 @@ pub fn parse(state: &str) -> Option<Node> {
         "create:deployer" => Kind::Deployer { facing: FACINGS.iter().position(|f| Some(*f) == prop(state, "facing"))? as u8 },
         "create:mechanical_saw" => Kind::Saw { facing: FACINGS.iter().position(|f| Some(*f) == prop(state, "facing"))? as u8 },
         "create:gantry_carriage" => Kind::Gantry { facing: FACINGS.iter().position(|f| Some(*f) == prop(state, "facing"))? as u8 },
-        s if s.starts_with("aeronautics:") && s.ends_with("_envelope_encased_shaft") => Kind::Split(Split::Encased { brass: false }),
         "create:andesite_encased_shaft" => Kind::Split(Split::Encased { brass: false }),
         "create:brass_encased_shaft" => Kind::Split(Split::Encased { brass: true }),
         "create:sequenced_gearshift" => Kind::Split(Split::Sequenced),
@@ -1403,6 +1402,9 @@ fn with<R>(f: impl FnOnce(&mut ClientKin) -> R) -> R {
 
 pub fn on_msg(msg: KineticMsg) {
     with(|k| {
+        if k.dim != msg.dim {
+            crate::crank::clear();
+        }
         k.dim = msg.dim;
         k.plots = msg.plots.iter().map(|p| (p.body as u64, IVec3::new(p.x, p.y, p.z))).collect();
         k.world = msg.world.iter().map(|w| (IVec3::new(w.x, w.y, w.z), w.speed)).collect();
@@ -1433,6 +1435,7 @@ pub fn on_msg(msg: KineticMsg) {
 pub fn client_clear() {
     crate::engine::clear_client();
     crate::mysterious_clock::clear_client_hands();
+    crate::crank::clear();
     with(|k| {
         k.world.clear();
         k.bodies.clear();
@@ -1557,6 +1560,20 @@ pub fn pulley_drop_on(body: u64, cell: IVec3) -> Option<f64> {
 
 pub fn client_tick() {
     with(|k| k.ticks += 1);
+}
+
+/// Сколько тиков прожил клиент.
+pub(crate) fn client_ticks() -> u64 {
+    with(|k| k.ticks)
+}
+
+/// Блок тела с его скоростью, как из сообщения сервера.
+#[cfg(test)]
+pub(crate) fn set_client_cell(body: u64, cell: IVec3, state: &str, rpm: f32) {
+    with(|k| {
+        k.blocks.insert((body, cell), state.to_owned());
+        k.bodies.insert((body, cell), rpm);
+    });
 }
 
 /// Часы вращения на клиенте: тики и доля тика кадра.
@@ -1840,6 +1857,16 @@ pub fn fan_blade_speed(speed: f32) -> f32 {
     }
 }
 
+/// Что игра добавляет к модели блока `name` (миксин `kin_display`): вращение и детали. None —
+/// рисуется одна модель: блок не наш, либо детали рисует его блок-сущность.
+pub fn model_spin(name: &str, get: impl Fn(&str) -> Option<String>, center: [f32; 3]) -> Option<DisplaySpin> {
+    let ours = ["create:", "aeronautics:", "simulated:"].iter().any(|ns| name.starts_with(ns));
+    if !ours || crate::client::base_only() || crate::client::drawn_by_entity() {
+        return None;
+    }
+    display_spin(name, get, center)
+}
+
 /// Display-сущность рисует блок `name` со свойствами `get`, центр которого сейчас в
 /// `center` (относительно камеры кадра): крутится ли он и как. None — не кинетический блок.
 pub fn display_spin(name: &str, get: impl Fn(&str) -> Option<String>, center: [f32; 3]) -> Option<DisplaySpin> {
@@ -1952,9 +1979,10 @@ pub fn display_spin(name: &str, get: impl Fn(&str) -> Option<String>, center: [f
             DisplaySpin { hide_base: false, whole: None, parts }
         }
         Kind::Crank => {
-            // Ручка крутится вся, с рукоятью.
+            // Вал крутится с сетью, ручка — своим углом (`HandCrankVisual`).
             let a = angle_at(speed, 0.0);
-            let handle = part("create:block/hand_crank/handle", facing_turns_south(node.axis, -node.dir), node.axis, a);
+            let own = near.map_or(0.0, |key| crate::crank::angle(key, (node.axis, node.dir), partial, speed));
+            let handle = part("create:block/hand_crank/handle", facing_turns_south(node.axis, -node.dir), node.axis, own);
             DisplaySpin { hide_base: false, whole: Some((node.axis, a)), parts: vec![handle] }
         }
         Kind::Turntable => DisplaySpin { hide_base: false, whole: Some((1, angle_at(speed, 0.0))), parts: Vec::new() },
@@ -2100,7 +2128,7 @@ pub fn display_spin(name: &str, get: impl Fn(&str) -> Option<String>, center: [f
             let windmill = node.kind == (Kind::Bearing { windmill: true });
             let a = angle_at(speed, phase(Kind::Shaft, node.axis, cell));
             let shaft = part("create:block/shaft_half", facing_turns_south(node.axis, -node.dir), node.axis, a);
-            let model = plate(name, windmill);
+            let model = if windmill { BEARING_TOP_WOODEN } else { BEARING_TOP };
             let (own, at) = resolve(body, cell);
             let turn = if own != 0 && node.kind == (Kind::Bearing { windmill: false }) && !bearing_running(own, at) {
                 steady_top(own, at, node.axis, node.dir)
@@ -2335,14 +2363,6 @@ pub const PULLEY_COIL: &str = "create:block/rope_pulley/rope_coil";
 /// Поворот катушки шкива как у блока (`rope_pulley.json`: ось x — y 90).
 pub fn pulley_coil_turns(axis: usize) -> (i32, i32) {
     (0, if axis == 0 { 90 } else { 0 })
-}
-pub(crate) fn plate(name: &str, windmill: bool) -> &'static str {
-    match name {
-        crate::aeronautics::PROP => "aeronautics:block/propeller_bearing/bearing_plate",
-        crate::aeronautics::GYRO => "aeronautics:block/gyroscopic_propeller_bearing/metal_bearing_plate",
-        _ if windmill => BEARING_TOP_WOODEN,
-        _ => BEARING_TOP,
-    }
 }
 pub const BEARING_TOP: &str = "create:block/bearing/top";
 pub const BEARING_TOP_WOODEN: &str = "create:block/bearing/top_wooden";
@@ -2772,8 +2792,6 @@ pub const EXTRA_MODELS: &[&str] = &[
     LEVER_MODEL,
     BEARING_TOP,
     BEARING_TOP_WOODEN,
-    "aeronautics:block/propeller_bearing/bearing_plate",
-    "aeronautics:block/gyroscopic_propeller_bearing/metal_bearing_plate",
     crate::createui::SAIL_MODEL,
     crate::createui::SAIL_FRAME_MODEL,
     "create:block/shaft",

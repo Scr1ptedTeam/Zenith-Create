@@ -1,0 +1,11 @@
+{
+  "type": "create:splashing",
+  "ingredients": [
+    "#physblock_aeronautics:shaftless_envelope"
+  ],
+  "results": [
+    {
+      "id": "aeronautics:white_envelope"
+    }
+  ]
+}

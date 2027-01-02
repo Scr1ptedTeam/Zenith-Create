@@ -455,13 +455,6 @@ struct Keys {
 
 static KEYS: OnceLock<Keys> = OnceLock::new();
 
-pub(crate) fn hot_air(host:&mut dyn ServerHost,level:LevelRef,pos:IVec3,steam:bool,soul:bool) {
-    let Some(keys)=KEYS.get() else {return};
-    let key=if steam{keys.smoke}else if soul{keys.soul}else{keys.flame};
-    let p=pos.as_dvec3()+DVec3::new(0.5,0.72,0.5);
-    let _=level.send_particles(host,&ParticleOptions::simple(key),None,p.to_array(),[0.09,0.18,0.09],0.012,3);
-}
-
 enum Effect {
     /// `spawnParticleBurst`.
     Burst(bool),

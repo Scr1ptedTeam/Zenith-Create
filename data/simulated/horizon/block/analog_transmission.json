@@ -3,8 +3,13 @@
   "properties": {
     "hardness": 1.5,
     "explosion_resistance": 6.0,
+    "sounds": "minecraft:stone",
     "occludes": false,
-    "requires_tool": false
+    "requires_tool": true,
+    "instrument": "BASEDRUM",
+    "ignited_by_lava": false,
+    "map_color": 11,
+    "redstone_conductor": false
   },
   "state_properties": {
     "axis": {
@@ -17,32 +22,11 @@
     },
     "powered": {
       "type": "boolean"
-    },
-    "strength": {
-      "type": "enum",
-      "values": [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9",
-        "10",
-        "11",
-        "12",
-        "13",
-        "14",
-        "15"
-      ]
     }
   },
-  "default_state": {
-    "axis": "y",
-    "powered": "false",
-    "strength": "0"
+  "components": {
+    "minecraft:item_name": {
+      "translate": "block.simulated.analog_transmission"
+    }
   }
 }

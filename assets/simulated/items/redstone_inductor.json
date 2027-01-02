@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "simulated:item/redstone_inductor"
+    "model": "simulated:block/redstone_inductor/item"
   }
 }

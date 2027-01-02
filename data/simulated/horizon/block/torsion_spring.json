@@ -1,29 +1,150 @@
 {
   "template": "minecraft:stone",
   "properties": {
+    "occludes": false,
     "hardness": 1.5,
     "explosion_resistance": 6.0,
-    "occludes": false,
-    "requires_tool": false
+    "sounds": "minecraft:stone",
+    "requires_tool": true,
+    "instrument": "BASEDRUM",
+    "ignited_by_lava": false,
+    "map_color": 11,
+    "redstone_conductor": false
   },
   "state_properties": {
     "facing": {
       "type": "enum",
       "values": [
         "down",
-        "east",
+        "up",
         "north",
         "south",
-        "up",
-        "west"
+        "west",
+        "east"
       ]
     },
     "powered": {
       "type": "boolean"
     }
   },
-  "default_state": {
-    "facing": "up",
-    "powered": "false"
+  "shapes": {
+    "properties": [
+      "facing"
+    ],
+    "values": {
+      "down": [
+        [
+          0.0,
+          0.625,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        [
+          0.125,
+          0.0,
+          0.125,
+          0.875,
+          1.0,
+          0.875
+        ]
+      ],
+      "up": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.375,
+          1.0
+        ],
+        [
+          0.125,
+          0.0,
+          0.125,
+          0.875,
+          1.0,
+          0.875
+        ]
+      ],
+      "north": [
+        [
+          0.0,
+          0.0,
+          0.625,
+          1.0,
+          1.0,
+          1.0
+        ],
+        [
+          0.125,
+          0.125,
+          0.0,
+          0.875,
+          0.875,
+          1.0
+        ]
+      ],
+      "south": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.375
+        ],
+        [
+          0.125,
+          0.125,
+          0.0,
+          0.875,
+          0.875,
+          1.0
+        ]
+      ],
+      "west": [
+        [
+          0.625,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        [
+          0.0,
+          0.125,
+          0.125,
+          1.0,
+          0.875,
+          0.875
+        ]
+      ],
+      "east": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.375,
+          1.0,
+          1.0
+        ],
+        [
+          0.0,
+          0.125,
+          0.125,
+          1.0,
+          0.875,
+          0.875
+        ]
+      ]
+    }
+  },
+  "components": {
+    "minecraft:item_name": {
+      "translate": "block.simulated.torsion_spring"
+    }
   }
 }

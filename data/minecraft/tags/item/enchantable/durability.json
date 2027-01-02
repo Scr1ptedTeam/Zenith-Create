@@ -3,6 +3,7 @@
   "values": [
     "create:potato_cannon",
     "create:extendo_grip",
-    "simulated:honey_glue"
+    "simulated:honey_glue",
+    "simulated:plunger_launcher"
   ]
 }
