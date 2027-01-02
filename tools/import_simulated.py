@@ -50,11 +50,42 @@ def ingredient(v):
     if isinstance(v,dict):return v['item'] if 'item' in v else '#'+v['tag']
     return v
 
+# These entries were already implemented by the native base. Never overwrite their data.
+NATIVE = set("""
+aeronautics:wooden_propeller aeronautics:andesite_propeller simulated:physics_assembler
+simulated:honey_glue simulated:rope_winch simulated:rope_connector simulated:rope_coupling
+offroad:wheel_mount offroad:small_tire offroad:tire offroad:large_tire offroad:monstrous_tire
+""".split())
+
+ORDER = """
+physics_assembler honey_glue contraption_diagram iron_handle swivel_bearing torsion_spring spring
+wooden_propeller andesite_propeller smart_propeller propeller_bearing gyroscopic_propeller_bearing
+adjustable_burner white_envelope steam_vent levitite pearlescent_levitite levitite_blend_bucket white_symmetric_sail
+steering_wheel throttle_lever analog_transmission directional_gearshift gyroscopic_mechanism
+altitude_sensor velocity_sensor gimbal_sensor optical_sensor laser_pointer laser_sensor navigation_table
+redstone_accumulator redstone_inductor redstone_magnet directional_linked_receiver modulating_linked_receiver
+engine_assembly red_portable_engine borehead_bearing rockcutting_wheel auger_shaft auger_cog
+rope_winch rope_connector rope_coupling docking_connector wheel_mount small_tire large_tire monstrous_tire tire
+aviators_goggles linked_typewriter white_nameplate mounted_potato_cannon plunger_launcher end_stone_powder music_disc_cloud_skipper
+""".split()
+
+def bundle_tab(tab, keys):
+    by_name={k.split(':')[1]:k for k in keys}
+    assert len(by_name)==len(keys), "ambiguous bundle id"
+    items=[by_name[n] for n in ORDER]
+    for family in ('handle','envelope','symmetric_sail','portable_engine','nameplate','envelope_encased_shaft'):
+        items.extend(k for k in sorted(keys) if k.endswith('_'+family) and k not in items)
+    items.extend(sorted(keys-set(items)))
+    assert len(items)==len(set(items))==len(keys)
+    emit(tab.with_name('aeronautics.json'),{'title':'Create Aeronautics','icon':'aeronautics:propeller_bearing','items':items})
+
 def run(bundle):
     tab=Path('data/physblock/horizon/creative_tab/kinetics.json')
     old=load(tab)
     old['title']='Create'
+    old['items']=[k for k in old['items'] if k not in NATIVE]
     emit(tab,old)
+    combined=NATIVE.copy()
     for ns,icon,title in [('aeronautics','propeller_bearing','Aeronautics'),('simulated','white_symmetric_sail','Create Simulated'),('offroad','wheel_mount','Offroad')]:
         source=next(bundle.glob('dev.*.'+ns+'-neoforge-1.21.1-1.3.3'))
         art=source/'assets'/ns
@@ -67,9 +98,15 @@ def run(bundle):
             key=ns+':'+name
             output=dest/'horizon/block'/p.name
             has_item=(art/'models/item'/p.name).exists()
-            if key not in old['items']:
+            if key not in NATIVE:
                 b=block(name,load(p))
                 if not has_item:b['item']=False
+                if name in ('redstone_accumulator','redstone_inductor','altitude_sensor','velocity_sensor','analog_transmission'):
+                    b['state_properties']['strength']={'type':'enum','values':[str(i) for i in range(16)]}
+                    b['default_state']['strength']='0'
+                if name=='redstone_accumulator':
+                    b['state_properties']['inverted']={'type':'boolean'}
+                    b['default_state']['inverted']='false'
                 emit(output,b)
                 if has_item:
                     loot=load('data/aeronautics/loot_table/blocks/wooden_propeller.json')
@@ -77,12 +114,12 @@ def run(bundle):
                     emit(dest/'loot_table/blocks'/p.name,loot)
         for p in sorted((art/'models/item').glob('*.json')):
             key=ns+':'+p.stem
-            if key in old['items']:continue
+            if key in NATIVE:continue
             if not (art/'blockstates'/p.name).exists():
                 emit(dest/'horizon/item'/p.name,{'template':'minecraft:paper'})
             emit(Path('assets')/ns/'items'/p.name,{'model':{'type':'minecraft:model','model':ns+':item/'+p.stem}})
             ids.append(key)
-        emit(tab.with_name(ns+'.json'),{'title':title,'icon':ns+':'+icon,'items':ids})
+        combined.update(ids)
         recipes=0
         for p in sorted((source/'recipe').rglob('*.json')):
             rec=load(p)
@@ -94,5 +131,7 @@ def run(bundle):
         for p in (source/'tags/item').rglob('*.json'):
             emit(dest/p.relative_to(source),json.loads(p.read_text(encoding='utf-8').replace('#c:slime_balls','#c:slimeballs')))
         print(ns,len(list((dest/'horizon/block').glob('*.json'))),'blocks,',len(ids),'new items,',recipes,'recipes')
+
+    bundle_tab(tab,combined)
 
 if __name__=='__main__':run(Path(sys.argv[1]))

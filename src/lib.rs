@@ -122,6 +122,7 @@ pub mod mounted;
 mod openpipe;
 mod propellers;
 mod aeronautics;
+mod simulated;
 mod deployer;
 mod sawing;
 mod vault;
@@ -3713,6 +3714,7 @@ impl Hooks for Mod {
         toolbelt::register(r);
         wrenchmenu::register(r);
         aeronautics::register(r);
+        simulated::register(r);
         create::register(r);
         cfg::register(r);
         material_fluids::register(r);

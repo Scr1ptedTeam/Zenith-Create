@@ -1,6 +1,6 @@
 id = "physblock"
 name = "Create"
-version = "0.1.9"
+version = "0.1.10"
 description = "Create 6.0.10 for Minecraft Horizon: kinetics, logistics, contraptions, trains and Ponder, with block physics from Create Aeronautics."
 authors = ["Physblock contributors", "Zenith"]
 license = "GPL-3.0-only"
