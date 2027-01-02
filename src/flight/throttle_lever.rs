@@ -232,8 +232,8 @@ impl BlockPart for Part {
 
     fn block_signal(&self, level: &dyn mod_api::LevelHost, e: &mut mod_api::BlockSignalEvent) {
         let Some(text) = level.state_string(e.state) else { return };
-        // Насквозь — только опора.
-        if e.direct && e.face != support(&State::new(&text)) {
+        // И слабый, и сильный сигнал направлены только в блок крепления.
+        if e.face != support(&State::new(&text)) {
             e.signal = 0;
             return;
         }

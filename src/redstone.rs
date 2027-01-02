@@ -953,13 +953,13 @@ struct AnalogLever;
 
 #[mod_api::horizon_part]
 impl BlockPart for AnalogLever {
-    /// `getSignal` — сила во все стороны, `getDirectSignal` — только в опору.
+    /// Оба вида сигнала идут в опору. Сторонние рычаги сохраняют прежнюю схему.
     fn block_signal(&self, level: &dyn mod_api::LevelHost, e: &mut mod_api::BlockSignalEvent) {
         let Some(s) = level.state_string(e.state) else { return };
         if !is_lever(&s) {
             return;
         }
-        if e.direct && vec(e.face) != -lever_connected(&s) {
+        if (e.direct || kinetics::block_of(&s) == ANALOG_LEVER) && vec(e.face) != -lever_connected(&s) {
             e.signal = 0;
             return;
         }

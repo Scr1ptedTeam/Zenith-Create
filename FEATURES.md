@@ -1,4 +1,4 @@
-# Create Aeronautics · 0.1.11
+# Create Aeronautics · 0.1.12
 
 ![Horizon 26.4.1](docs/screens/aeronautics.png)
 
@@ -9,7 +9,7 @@
 ## Horizon 26.4.1 · Windows x64
 
 - [Iron Handle](docs/screens/handle.png) · Shift + ПКМ, за ручку поднята платформа из четырёх досок. / Held Shift + right-click and lifted a four-plank platform by its handle.
-- [Throttle Lever](docs/screens/throttle.png) · Перетаскивание дало сигнал 15, зажглись обе лампы. / Dragged the lever to 15 and powered both lamps.
+- [Throttle Lever](docs/screens/throttle.png) · Сигнал 15 зажёг только лампу-опору. Проверены пол, потолок и стена. / Level 15 powered only the support lamp. Tested floor, ceiling and wall mounts.
 - [Steering Wheel](docs/screens/wheel.png) · После поворота мышью целевой и фактический углы достигли 60°. / Target and actual angle both reached 60°.
 - [Linked Typewriter](docs/screens/typewriter.png) · Shift + ПКМ открыл редактор клавиш, Esc закрыл его. / Shift + right-click opened the keyboard editor. Esc closed it.
 - [Portable Engine](docs/screens/engine.png) · У голубого варианта после заправки осталось 4 из 5 углей, BurnTime 1579. / The cyan variant consumed one of five coal, with 1579 burn ticks remaining.

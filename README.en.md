@@ -1,6 +1,6 @@
-# Create 0.1.11 · Zenith
+# Create 0.1.12 · Zenith
 
-**Zenith 2.0.17 → Horizon 26.4.1 → Catalog → Mods → Create → Install or Update**. Requires Windows x64 and a Microsoft account. Create uses a separate world directory. Back up existing worlds before opening them.
+**Zenith 2.0.18 → Horizon 26.4.1 → Catalog → Mods → Create → Install or Update**. Windows x64. Choose **Horizon Offline → 26.4.1 → Create** for local play with your nickname and a local copy of Minecraft 26.4.1. The throttle and analog lever now power only the mounting block. Create uses a separate world directory. Back up existing worlds before opening them.
 
 Right-click and drag the throttle or steering wheel. Shift + right-click opens the typewriter key editor. Pull a physics assembly by its iron handle. Zenith belt previews and shaft selection fixes are retained.
 
